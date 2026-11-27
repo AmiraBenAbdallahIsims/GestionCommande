@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Controllers/Controllers.csproj" Id="6191d81f-0968-4e21-83ca-e8b572d2cb3e" />
+  <Project Path="GestionCommande/GestionCommande.csproj" Id="c478cd11-0276-41b6-bf04-133548fe2f5c" />
+  <Project Path="Models/Models.csproj" Id="4f0bd2b0-3ba4-4a0b-b9ee-65e88f117cf1" />
+  <Project Path="TestConnexion/TestConnexion.csproj" Id="cab62477-42ff-4ed9-a69a-926ff8f9235f" />
+  <Project Path="Views/Views.csproj" />
+</Solution>
