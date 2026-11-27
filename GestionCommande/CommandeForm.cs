@@ -129,9 +129,17 @@ namespace GestionCommande
                 MultiSelect = false,
                 SelectionMode =
                     DataGridViewSelectionMode.FullRowSelect,
-                AutoGenerateColumns = true,
-                DataSource = lignes
+                // Colonnes explicites : l'entité EF LigneCommande contient aussi
+                // NumeroCommande, qui n'a pas de sens avant l'enregistrement.
+                AutoGenerateColumns = false
             };
+
+            Ui.Colonne(grille, "CodeArticle", "Code", 80);
+            Ui.Colonne(grille, "Designation", "Désignation", 330);
+            Ui.Colonne(grille, "PrixUnitaire", "Prix unitaire HT", 140, "N2", true);
+            Ui.Colonne(grille, "Quantite", "Quantité", 100, "N0", true);
+            Ui.Colonne(grille, "SousTotal", "Sous-total HT", 150, "N2", true);
+            grille.DataSource = lignes;
 
             Controls.Add(grille);
 
@@ -260,6 +268,21 @@ namespace GestionCommande
                 l => l.CodeArticle ==
                      articleSelectionne.CodeArticle);
 
+            // Contrôle du stock disponible (le contrôleur revérifie à l'enregistrement).
+            int dejaCommande = existante?.Quantite ?? 0;
+
+            if (dejaCommande + quantite > articleSelectionne.StockActuel)
+            {
+                MessageBox.Show(
+                    "Stock insuffisant pour « " + articleSelectionne.Designation + " ».\n" +
+                    "Disponible : " + articleSelectionne.StockActuel +
+                    (dejaCommande > 0 ? "  (déjà dans la commande : " + dejaCommande + ")" : ""),
+                    "Stock insuffisant",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
             if (existante != null)
             {
                 // Augmenter la quantité de la ligne existante
@@ -359,13 +382,17 @@ namespace GestionCommande
 
                 decimal total = lignes.Sum(l => l.SousTotal);
 
-                MessageBox.Show(
+                DialogResult facturer = MessageBox.Show(
                     "Commande enregistrée avec succès !\n" +
                     "Numéro : " + numero + "\n" +
-                    "Total : " + total.ToString("N2") + " DT",
+                    "Total HT : " + total.ToString("N2") + " DT\n\n" +
+                    "Voulez-vous générer la facture maintenant ?",
                     "Confirmation",
-                    MessageBoxButtons.OK,
+                    MessageBoxButtons.YesNo,
                     MessageBoxIcon.Information);
+
+                if (facturer == DialogResult.Yes)
+                    GenererFacture(numero);
 
                 // Réinitialiser le formulaire
                 clientSelectionne = null;
@@ -382,12 +409,28 @@ namespace GestionCommande
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    "Erreur lors de l'enregistrement :\n" +
-                    ex.Message,
-                    "Erreur",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                // Règle métier (ex. stock insuffisant) : avertissement ;
+                // erreur technique : message d'erreur.
+                Ui.Erreur(this, "Erreur lors de l'enregistrement", ex);
+            }
+        }
+
+        // Générer et afficher la facture d'une commande
+        private void GenererFacture(int numeroCommande)
+        {
+            try
+            {
+                Facture facture =
+                    new FactureController().GenererDepuisCommande(numeroCommande);
+
+                using (var impression = new FactureImpression(facture))
+                {
+                    impression.Apercu(this);
+                }
+            }
+            catch (Exception ex)
+            {
+                Ui.Erreur(this, "Erreur lors de la facturation", ex);
             }
         }
 

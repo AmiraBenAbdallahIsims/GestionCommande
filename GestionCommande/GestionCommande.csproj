@@ -40,9 +40,16 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
-    <Reference Include="System.Data.SqlClient, Version=4.6.2.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Data.SqlClient.4.9.1\lib\net462\System.Data.SqlClient.dll</HintPath>
+    <!-- Entity Framework 6 : requis dans le projet de démarrage pour copier
+         EntityFramework.SqlServer.dll (fournisseur SQL Server) dans bin. -->
+    <Reference Include="EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.5.2\lib\net45\EntityFramework.dll</HintPath>
     </Reference>
+    <Reference Include="EntityFramework.SqlServer, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.5.2\lib\net45\EntityFramework.SqlServer.dll</HintPath>
+    </Reference>
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Configuration" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="Microsoft.CSharp" />
@@ -52,6 +59,8 @@
     <Reference Include="System.Net.Http" />
     <!-- Windows Forms -->
     <Reference Include="System.Windows.Forms" />
+    <!-- Graphiques du tableau de bord (inclus dans .NET Framework) -->
+    <Reference Include="System.Windows.Forms.DataVisualization" />
     <Reference Include="System.Xml" />
   </ItemGroup>
   <!-- Fichiers source -->
@@ -72,6 +81,30 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Program.cs" />
+    <!-- Nouveaux modules : Stock, Commandes, Facturation, Analytics -->
+    <Compile Include="Forms\Analytics\TableauDeBordForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Commandes\AjoutLigneCommandeForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Commandes\ModifierCommandeForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Commandes\ListeCommandesForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Commun\Ui.cs" />
+    <Compile Include="Forms\Facturation\FactureImpression.cs" />
+    <Compile Include="Forms\Facturation\ListeFacturesForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Stock\GestionStockForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Stock\HistoriqueStockForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <!-- Ressources -->
     <EmbeddedResource Include="Properties\Resources.resx">
@@ -110,12 +143,8 @@
       <Project>{4f0bd2b0-3ba4-4a0b-b9ee-65e88f117cf1}</Project>
       <Name>Models</Name>
     </ProjectReference>
-    <ProjectReference Include="..\TestConnexion\TestConnexion.csproj">
-      <Project>{cab62477-42ff-4ed9-a69a-926ff8f9235f}</Project>
-      <Name>TestConnexion</Name>
-    </ProjectReference>
     <ProjectReference Include="..\Views\Views.csproj">
-      <Project>{b3bd9114-a0bb-43c6-ba53-189537a8de6c}</Project>
+      <Project>{b99fba2b-f69b-293f-25fb-dd1e2d731eaf}</Project>
       <Name>Views</Name>
     </ProjectReference>
   </ItemGroup>

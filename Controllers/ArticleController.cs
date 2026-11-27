@@ -1,111 +1,104 @@
-﻿
-using GestionCommande.Controllers;
+﻿using System.Collections.Generic;
+using System.Data.Entity;
+using System.Linq;
+using Controllers.Exceptions;
+using Controllers.Internal;
+using DataAccess;
 using Models;
-using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Data.SqlClient;
 
 namespace Controllers
 {
+    /// <summary>
+    /// CRUD des articles (Entity Framework).
+    /// Le stock (StockActuel) n'est JAMAIS modifié ici : il évolue uniquement
+    /// par des mouvements de stock (StockController, validation de commande).
+    /// </summary>
     public class ArticleController
     {
         public List<Article> GetAll()
         {
-            List<Article> articles = new List<Article>();
-
-            using (SqlConnection cn = Connexion.GetConnection())
-            using (SqlCommand cmd = new SqlCommand(
-                @"SELECT CodeArticle, Designation, PrixUnitaire,
-                         CodeCategorie
-                  FROM Article
-                  ORDER BY CodeArticle DESC", cn))
+            using (var ctx = ContexteFactory.Creer())
             {
-                cn.Open();
-
-                using (SqlDataReader r = cmd.ExecuteReader())
-                {
-                    while (r.Read())
-                    {
-                        articles.Add(new Article
-                        {
-                            CodeArticle = Convert.ToInt32(r["CodeArticle"]),
-                            Designation = r["Designation"].ToString(),
-                            PrixUnitaire = Convert.ToDecimal(r["PrixUnitaire"]),
-                            CodeCategorie = Convert.ToInt32(r["CodeCategorie"])
-                        });
-                    }
-                }
+                return ctx.Articles
+                    .Include(a => a.Categorie)
+                    .AsNoTracking()
+                    .OrderByDescending(a => a.CodeArticle)
+                    .ToList();
             }
-
-            return articles;
         }
 
         public void Ajouter(Article a)
         {
-            using (SqlConnection cn = Connexion.GetConnection())
-            using (SqlCommand cmd = new SqlCommand(
-                @"INSERT INTO Article
-                    (Designation, PrixUnitaire, CodeCategorie)
-                  VALUES
-                    (@Designation, @PrixUnitaire, @CodeCategorie)", cn))
+            var nouveau = new Article { StockActuel = 0 };
+
+            using (var ctx = ContexteFactory.Creer())
             {
-                AjouterParametres(cmd, a);
-                cn.Open();
-                cmd.ExecuteNonQuery();
+                CopierEtValider(ctx, a, nouveau);
+                ctx.Articles.Add(nouveau);
+                ctx.Sauvegarder();
             }
+
+            a.CodeArticle = nouveau.CodeArticle;
         }
 
         public void Modifier(Article a)
         {
-            using (SqlConnection cn = Connexion.GetConnection())
-            using (SqlCommand cmd = new SqlCommand(
-                @"UPDATE Article
-                  SET Designation=@Designation,
-                      PrixUnitaire=@PrixUnitaire,
-                      CodeCategorie=@CodeCategorie
-                  WHERE CodeArticle=@CodeArticle", cn))
+            using (var ctx = ContexteFactory.Creer())
             {
-                AjouterParametres(cmd, a);
-                cmd.Parameters.Add("@CodeArticle", SqlDbType.Int).Value =
-                    a.CodeArticle;
+                Article existant = ctx.Articles.Find(a.CodeArticle);
 
-                cn.Open();
+                if (existant == null)
+                    throw new BusinessException("Article introuvable.");
 
-                if (cmd.ExecuteNonQuery() == 0)
-                    throw new Exception("Article introuvable.");
+                CopierEtValider(ctx, a, existant);
+                ctx.Sauvegarder();
             }
         }
 
         public void Supprimer(int codeArticle)
         {
-            using (SqlConnection cn = Connexion.GetConnection())
-            using (SqlCommand cmd = new SqlCommand(
-                "DELETE FROM Article WHERE CodeArticle=@CodeArticle", cn))
+            using (var ctx = ContexteFactory.Creer())
             {
-                cmd.Parameters.Add("@CodeArticle", SqlDbType.Int).Value =
-                    codeArticle;
+                Article existant = ctx.Articles.Find(codeArticle);
 
-                cn.Open();
+                if (existant == null)
+                    throw new BusinessException("Article introuvable.");
 
-                if (cmd.ExecuteNonQuery() == 0)
-                    throw new Exception("Article introuvable.");
+                bool utilise =
+                    ctx.LigneCommandes.Any(l => l.CodeArticle == codeArticle) ||
+                    ctx.MouvementStocks.Any(m => m.CodeArticle == codeArticle);
+
+                if (utilise)
+                    throw new BusinessException(
+                        "Cet article est utilisé dans des commandes ou des mouvements " +
+                        "de stock : suppression impossible.");
+
+                ctx.Articles.Remove(existant);
+                ctx.Sauvegarder();
             }
         }
 
-        private void AjouterParametres(SqlCommand cmd, Article a)
+        private static void CopierEtValider(
+            GestionCommandeEntities ctx, Article source, Article cible)
         {
-            cmd.Parameters.Add("@Designation", SqlDbType.NVarChar, 150).Value =
-                a.Designation;
+            cible.Designation = Verification.Requis(source.Designation, "La désignation", 150);
 
-            SqlParameter prix = cmd.Parameters.Add(
-                "@PrixUnitaire", SqlDbType.Decimal);
-            prix.Precision = 10;
-            prix.Scale = 2;
-            prix.Value = a.PrixUnitaire;
+            if (source.PrixUnitaire < 0)
+                throw new BusinessException("Le prix unitaire ne peut pas être négatif.");
 
-            cmd.Parameters.Add("@CodeCategorie", SqlDbType.Int).Value =
-                a.CodeCategorie;
+            if (source.TauxTVA < 0 || source.TauxTVA > 100)
+                throw new BusinessException("Le taux de TVA doit être compris entre 0 et 100 %.");
+
+            if (source.SeuilMinimum < 0)
+                throw new BusinessException("Le seuil minimum ne peut pas être négatif.");
+
+            if (!ctx.Categories.Any(c => c.CodeCategorie == source.CodeCategorie))
+                throw new BusinessException("Sélectionne une catégorie valide.");
+
+            cible.PrixUnitaire = source.PrixUnitaire;
+            cible.CodeCategorie = source.CodeCategorie;
+            cible.TauxTVA = source.TauxTVA;
+            cible.SeuilMinimum = source.SeuilMinimum;
         }
     }
 }

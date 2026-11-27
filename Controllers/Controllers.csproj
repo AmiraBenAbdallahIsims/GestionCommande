@@ -31,7 +31,15 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.5.2\lib\net45\EntityFramework.dll</HintPath>
+    </Reference>
+    <Reference Include="EntityFramework.SqlServer, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.5.2\lib\net45\EntityFramework.SqlServer.dll</HintPath>
+    </Reference>
     <Reference Include="System" />
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
@@ -46,10 +54,24 @@
     <Compile Include="Class1.cs" />
     <Compile Include="ClientController.cs" />
     <Compile Include="CommandeController.cs" />
-    <Compile Include="Connexion.cs" />
+    <Compile Include="Exceptions\BusinessException.cs" />
+    <Compile Include="FactureController.cs" />
+    <Compile Include="Internal\ContexteExtensions.cs" />
+    <Compile Include="Internal\StockOperations.cs" />
+    <Compile Include="Internal\Verification.cs" />
+    <Compile Include="ParametresApplication.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="StatistiquesController.cs" />
+    <Compile Include="StockController.cs" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DataAccess\DataAccess.csproj">
+      <Project>{88fe35a4-2777-421e-85fb-a77668050646}</Project>
+      <Name>DataAccess</Name>
+    </ProjectReference>
     <ProjectReference Include="..\Models\Models.csproj">
       <Project>{4f0bd2b0-3ba4-4a0b-b9ee-65e88f117cf1}</Project>
       <Name>Models</Name>

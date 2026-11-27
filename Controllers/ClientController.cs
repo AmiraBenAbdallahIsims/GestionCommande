@@ -1,106 +1,83 @@
-﻿
-using GestionCommande.Controllers;
+﻿using System.Collections.Generic;
+using System.Linq;
+using Controllers.Exceptions;
+using Controllers.Internal;
+using DataAccess;
 using Models;
-using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Data.SqlClient;
 
 namespace Controllers
 {
+    /// <summary>
+    /// CRUD des clients (Entity Framework).
+    /// Les signatures publiques sont identiques à la version ADO.NET.
+    /// </summary>
     public class ClientController
     {
         public List<Client> GetAll()
         {
-            List<Client> clients = new List<Client>();
-
-            using (SqlConnection cn = Connexion.GetConnection())
-            using (SqlCommand cmd = new SqlCommand(
-                @"SELECT CodeClient, Nom, Prenom, Adresse,
-                         Telephone, Email
-                  FROM Client
-                  ORDER BY CodeClient DESC", cn))
+            using (var ctx = ContexteFactory.Creer())
             {
-                cn.Open();
-
-                using (SqlDataReader r = cmd.ExecuteReader())
-                {
-                    while (r.Read())
-                    {
-                        clients.Add(new Client
-                        {
-                            CodeClient = Convert.ToInt32(r["CodeClient"]),
-                            Nom = r["Nom"].ToString(),
-                            Prenom = r["Prenom"].ToString(),
-                            Adresse = r["Adresse"].ToString(),
-                            Telephone = r["Telephone"].ToString(),
-                            Email = r["Email"].ToString()
-                        });
-                    }
-                }
+                return ctx.Clients
+                    .AsNoTracking()
+                    .OrderByDescending(c => c.CodeClient)
+                    .ToList();
             }
-
-            return clients;
         }
 
         public void Ajouter(Client c)
         {
-            using (SqlConnection cn = Connexion.GetConnection())
-            using (SqlCommand cmd = new SqlCommand(
-                @"INSERT INTO Client
-                    (Nom, Prenom, Adresse, Telephone, Email)
-                  VALUES
-                    (@Nom, @Prenom, @Adresse, @Telephone, @Email)", cn))
+            var nouveau = new Client();
+            CopierEtValider(c, nouveau);
+
+            using (var ctx = ContexteFactory.Creer())
             {
-                AjouterParametres(cmd, c);
-                cn.Open();
-                cmd.ExecuteNonQuery();
+                ctx.Clients.Add(nouveau);
+                ctx.Sauvegarder();
             }
+
+            c.CodeClient = nouveau.CodeClient;
         }
 
         public void Modifier(Client c)
         {
-            using (SqlConnection cn = Connexion.GetConnection())
-            using (SqlCommand cmd = new SqlCommand(
-                @"UPDATE Client
-                  SET Nom=@Nom, Prenom=@Prenom, Adresse=@Adresse,
-                      Telephone=@Telephone, Email=@Email
-                  WHERE CodeClient=@CodeClient", cn))
+            using (var ctx = ContexteFactory.Creer())
             {
-                AjouterParametres(cmd, c);
-                cmd.Parameters.Add("@CodeClient", SqlDbType.Int).Value =
-                    c.CodeClient;
+                Client existant = ctx.Clients.Find(c.CodeClient);
 
-                cn.Open();
+                if (existant == null)
+                    throw new BusinessException("Client introuvable.");
 
-                if (cmd.ExecuteNonQuery() == 0)
-                    throw new Exception("Client introuvable.");
+                CopierEtValider(c, existant);
+                ctx.Sauvegarder();
             }
         }
 
         public void Supprimer(int codeClient)
         {
-            using (SqlConnection cn = Connexion.GetConnection())
-            using (SqlCommand cmd = new SqlCommand(
-                "DELETE FROM Client WHERE CodeClient=@CodeClient", cn))
+            using (var ctx = ContexteFactory.Creer())
             {
-                cmd.Parameters.Add("@CodeClient", SqlDbType.Int).Value =
-                    codeClient;
+                Client existant = ctx.Clients.Find(codeClient);
 
-                cn.Open();
+                if (existant == null)
+                    throw new BusinessException("Client introuvable.");
 
-                if (cmd.ExecuteNonQuery() == 0)
-                    throw new Exception("Client introuvable.");
+                if (ctx.Commandes.Any(cmd => cmd.CodeClient == codeClient))
+                    throw new BusinessException(
+                        "Ce client est lié à une ou plusieurs commandes : suppression impossible.");
+
+                ctx.Clients.Remove(existant);
+                ctx.Sauvegarder();
             }
         }
 
-        private void AjouterParametres(SqlCommand cmd, Client c)
+        /// <summary>Valide les champs (longueurs = colonnes SQL) et les copie.</summary>
+        private static void CopierEtValider(Client source, Client cible)
         {
-            cmd.Parameters.Add("@Nom", SqlDbType.NVarChar, 100).Value = c.Nom;
-            cmd.Parameters.Add("@Prenom", SqlDbType.NVarChar, 100).Value = c.Prenom;
-            cmd.Parameters.Add("@Adresse", SqlDbType.NVarChar, 250).Value = c.Adresse;
-            cmd.Parameters.Add("@Telephone", SqlDbType.NVarChar, 20).Value = c.Telephone;
-            cmd.Parameters.Add("@Email", SqlDbType.NVarChar, 150).Value = c.Email;
+            cible.Nom = Verification.Requis(source.Nom, "Le nom", 100);
+            cible.Prenom = Verification.Requis(source.Prenom, "Le prénom", 100);
+            cible.Adresse = Verification.Requis(source.Adresse, "L'adresse", 250);
+            cible.Telephone = Verification.Requis(source.Telephone, "Le téléphone", 20);
+            cible.Email = Verification.Requis(source.Email, "L'email", 150);
         }
     }
 }

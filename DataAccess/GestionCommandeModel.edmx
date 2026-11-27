@@ -1,0 +1,638 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+  <!-- EF Runtime content -->
+  <edmx:Runtime>
+    <!-- SSDL content -->
+    <edmx:StorageModels>
+      <Schema Namespace="GestionCommandeModel.Store" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+        <EntityType Name="Article">
+          <Key>
+            <PropertyRef Name="CodeArticle" />
+          </Key>
+          <Property Name="CodeArticle" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="Designation" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="PrixUnitaire" Type="decimal" Precision="10" Scale="2" Nullable="false" />
+          <Property Name="CodeCategorie" Type="int" Nullable="false" />
+          <Property Name="StockActuel" Type="int" Nullable="false" />
+          <Property Name="SeuilMinimum" Type="int" Nullable="false" />
+          <Property Name="TauxTVA" Type="decimal" Precision="5" Scale="2" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Categorie">
+          <Key>
+            <PropertyRef Name="CodeCategorie" />
+          </Key>
+          <Property Name="CodeCategorie" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="Designation" Type="nvarchar" MaxLength="100" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Client">
+          <Key>
+            <PropertyRef Name="CodeClient" />
+          </Key>
+          <Property Name="CodeClient" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="Nom" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="Prenom" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="Adresse" Type="nvarchar" MaxLength="250" Nullable="false" />
+          <Property Name="Telephone" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="Email" Type="nvarchar" MaxLength="150" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Commande">
+          <Key>
+            <PropertyRef Name="NumeroCommande" />
+          </Key>
+          <Property Name="NumeroCommande" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="CodeClient" Type="int" Nullable="false" />
+          <Property Name="DateCommande" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="AdresseLivraison" Type="nvarchar" MaxLength="250" Nullable="false" />
+          <Property Name="Statut" Type="nvarchar" MaxLength="20" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Facture">
+          <Key>
+            <PropertyRef Name="NumeroFacture" />
+          </Key>
+          <Property Name="NumeroFacture" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="DateFacture" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="CodeFacture" Type="nvarchar" MaxLength="20" StoreGeneratedPattern="Computed" />
+          <Property Name="NumeroCommande" Type="int" Nullable="false" />
+          <Property Name="DateCommande" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="CodeClient" Type="int" Nullable="false" />
+          <Property Name="NomClient" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="PrenomClient" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="AdresseClient" Type="nvarchar" MaxLength="250" Nullable="false" />
+          <Property Name="TelephoneClient" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="EmailClient" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="AdresseLivraison" Type="nvarchar" MaxLength="250" Nullable="false" />
+          <Property Name="TotalHT" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="TotalTVA" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="TimbreFiscal" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="TotalTTC" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+        </EntityType>
+        <EntityType Name="LigneCommande">
+          <Key>
+            <PropertyRef Name="NumeroCommande" />
+            <PropertyRef Name="CodeArticle" />
+          </Key>
+          <Property Name="NumeroCommande" Type="int" Nullable="false" />
+          <Property Name="CodeArticle" Type="int" Nullable="false" />
+          <Property Name="Quantite" Type="int" Nullable="false" />
+          <Property Name="PrixUnitaire" Type="decimal" Precision="10" Scale="2" Nullable="false" />
+        </EntityType>
+        <EntityType Name="LigneFacture">
+          <Key>
+            <PropertyRef Name="IdLigneFacture" />
+          </Key>
+          <Property Name="IdLigneFacture" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="NumeroFacture" Type="int" Nullable="false" />
+          <Property Name="CodeArticle" Type="int" Nullable="false" />
+          <Property Name="Designation" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="PrixUnitaireHT" Type="decimal" Precision="10" Scale="2" Nullable="false" />
+          <Property Name="Quantite" Type="int" Nullable="false" />
+          <Property Name="TauxTVA" Type="decimal" Precision="5" Scale="2" Nullable="false" />
+          <Property Name="MontantHT" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="MontantTVA" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="MontantTTC" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+        </EntityType>
+        <EntityType Name="MouvementStock">
+          <Key>
+            <PropertyRef Name="IdMouvement" />
+          </Key>
+          <Property Name="IdMouvement" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="CodeArticle" Type="int" Nullable="false" />
+          <Property Name="DateMouvement" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="TypeMouvement" Type="nvarchar" MaxLength="10" Nullable="false" />
+          <Property Name="Quantite" Type="int" Nullable="false" />
+          <Property Name="StockApres" Type="int" Nullable="false" />
+          <Property Name="NumeroCommande" Type="int" />
+          <Property Name="Motif" Type="nvarchar" MaxLength="250" />
+        </EntityType>
+        <Association Name="FK_Article_Categorie">
+          <End Role="Categorie" Type="Self.Categorie" Multiplicity="1" />
+          <End Role="Article" Type="Self.Article" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Categorie">
+              <PropertyRef Name="CodeCategorie" />
+            </Principal>
+            <Dependent Role="Article">
+              <PropertyRef Name="CodeCategorie" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Commande_Client">
+          <End Role="Client" Type="Self.Client" Multiplicity="1" />
+          <End Role="Commande" Type="Self.Commande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Client">
+              <PropertyRef Name="CodeClient" />
+            </Principal>
+            <Dependent Role="Commande">
+              <PropertyRef Name="CodeClient" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Facture_Commande">
+          <End Role="Commande" Type="Self.Commande" Multiplicity="1" />
+          <End Role="Facture" Type="Self.Facture" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Commande">
+              <PropertyRef Name="NumeroCommande" />
+            </Principal>
+            <Dependent Role="Facture">
+              <PropertyRef Name="NumeroCommande" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_LigneCommande_Article">
+          <End Role="Article" Type="Self.Article" Multiplicity="1" />
+          <End Role="LigneCommande" Type="Self.LigneCommande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Article">
+              <PropertyRef Name="CodeArticle" />
+            </Principal>
+            <Dependent Role="LigneCommande">
+              <PropertyRef Name="CodeArticle" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_LigneCommande_Commande">
+          <End Role="Commande" Type="Self.Commande" Multiplicity="1" />
+          <End Role="LigneCommande" Type="Self.LigneCommande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Commande">
+              <PropertyRef Name="NumeroCommande" />
+            </Principal>
+            <Dependent Role="LigneCommande">
+              <PropertyRef Name="NumeroCommande" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_LigneFacture_Facture">
+          <End Role="Facture" Type="Self.Facture" Multiplicity="1" />
+          <End Role="LigneFacture" Type="Self.LigneFacture" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Facture">
+              <PropertyRef Name="NumeroFacture" />
+            </Principal>
+            <Dependent Role="LigneFacture">
+              <PropertyRef Name="NumeroFacture" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_MouvementStock_Article">
+          <End Role="Article" Type="Self.Article" Multiplicity="1" />
+          <End Role="MouvementStock" Type="Self.MouvementStock" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Article">
+              <PropertyRef Name="CodeArticle" />
+            </Principal>
+            <Dependent Role="MouvementStock">
+              <PropertyRef Name="CodeArticle" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_MouvementStock_Commande">
+          <End Role="Commande" Type="Self.Commande" Multiplicity="0..1" />
+          <End Role="MouvementStock" Type="Self.MouvementStock" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Commande">
+              <PropertyRef Name="NumeroCommande" />
+            </Principal>
+            <Dependent Role="MouvementStock">
+              <PropertyRef Name="NumeroCommande" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityContainer Name="GestionCommandeModelStoreContainer">
+          <EntitySet Name="Article" EntityType="Self.Article" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Categorie" EntityType="Self.Categorie" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Client" EntityType="Self.Client" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Commande" EntityType="Self.Commande" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Facture" EntityType="Self.Facture" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="LigneCommande" EntityType="Self.LigneCommande" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="LigneFacture" EntityType="Self.LigneFacture" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="MouvementStock" EntityType="Self.MouvementStock" Schema="dbo" store:Type="Tables" />
+          <AssociationSet Name="FK_Article_Categorie" Association="Self.FK_Article_Categorie">
+            <End Role="Categorie" EntitySet="Categorie" />
+            <End Role="Article" EntitySet="Article" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Commande_Client" Association="Self.FK_Commande_Client">
+            <End Role="Client" EntitySet="Client" />
+            <End Role="Commande" EntitySet="Commande" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Facture_Commande" Association="Self.FK_Facture_Commande">
+            <End Role="Commande" EntitySet="Commande" />
+            <End Role="Facture" EntitySet="Facture" />
+          </AssociationSet>
+          <AssociationSet Name="FK_LigneCommande_Article" Association="Self.FK_LigneCommande_Article">
+            <End Role="Article" EntitySet="Article" />
+            <End Role="LigneCommande" EntitySet="LigneCommande" />
+          </AssociationSet>
+          <AssociationSet Name="FK_LigneCommande_Commande" Association="Self.FK_LigneCommande_Commande">
+            <End Role="Commande" EntitySet="Commande" />
+            <End Role="LigneCommande" EntitySet="LigneCommande" />
+          </AssociationSet>
+          <AssociationSet Name="FK_LigneFacture_Facture" Association="Self.FK_LigneFacture_Facture">
+            <End Role="Facture" EntitySet="Facture" />
+            <End Role="LigneFacture" EntitySet="LigneFacture" />
+          </AssociationSet>
+          <AssociationSet Name="FK_MouvementStock_Article" Association="Self.FK_MouvementStock_Article">
+            <End Role="Article" EntitySet="Article" />
+            <End Role="MouvementStock" EntitySet="MouvementStock" />
+          </AssociationSet>
+          <AssociationSet Name="FK_MouvementStock_Commande" Association="Self.FK_MouvementStock_Commande">
+            <End Role="Commande" EntitySet="Commande" />
+            <End Role="MouvementStock" EntitySet="MouvementStock" />
+          </AssociationSet>
+        </EntityContainer>
+      </Schema>
+    </edmx:StorageModels>
+    <!-- CSDL content -->
+    <edmx:ConceptualModels>
+      <Schema Namespace="GestionCommandeModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
+        <EntityType Name="Article">
+          <Key>
+            <PropertyRef Name="CodeArticle" />
+          </Key>
+          <Property Name="CodeArticle" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="Designation" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="PrixUnitaire" Type="Decimal" Precision="10" Scale="2" Nullable="false" />
+          <Property Name="CodeCategorie" Type="Int32" Nullable="false" />
+          <Property Name="StockActuel" Type="Int32" Nullable="false" DefaultValue="0" />
+          <Property Name="SeuilMinimum" Type="Int32" Nullable="false" DefaultValue="0" />
+          <Property Name="TauxTVA" Type="Decimal" Precision="5" Scale="2" Nullable="false" DefaultValue="19" />
+          <NavigationProperty Name="Categorie" Relationship="Self.FK_Article_Categorie" FromRole="Article" ToRole="Categorie" />
+          <NavigationProperty Name="LigneCommandes" Relationship="Self.FK_LigneCommande_Article" FromRole="Article" ToRole="LigneCommande" />
+          <NavigationProperty Name="MouvementStocks" Relationship="Self.FK_MouvementStock_Article" FromRole="Article" ToRole="MouvementStock" />
+        </EntityType>
+        <EntityType Name="Categorie">
+          <Key>
+            <PropertyRef Name="CodeCategorie" />
+          </Key>
+          <Property Name="CodeCategorie" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="Designation" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <NavigationProperty Name="Articles" Relationship="Self.FK_Article_Categorie" FromRole="Categorie" ToRole="Article" />
+        </EntityType>
+        <EntityType Name="Client">
+          <Key>
+            <PropertyRef Name="CodeClient" />
+          </Key>
+          <Property Name="CodeClient" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="Nom" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Prenom" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Adresse" Type="String" MaxLength="250" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Telephone" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Email" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <NavigationProperty Name="Commandes" Relationship="Self.FK_Commande_Client" FromRole="Client" ToRole="Commande" />
+        </EntityType>
+        <EntityType Name="Commande">
+          <Key>
+            <PropertyRef Name="NumeroCommande" />
+          </Key>
+          <Property Name="NumeroCommande" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="CodeClient" Type="Int32" Nullable="false" />
+          <Property Name="DateCommande" Type="DateTime" Nullable="false" Precision="7" />
+          <Property Name="AdresseLivraison" Type="String" MaxLength="250" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Statut" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" DefaultValue="Validee" />
+          <NavigationProperty Name="Client" Relationship="Self.FK_Commande_Client" FromRole="Commande" ToRole="Client" />
+          <NavigationProperty Name="Factures" Relationship="Self.FK_Facture_Commande" FromRole="Commande" ToRole="Facture" />
+          <NavigationProperty Name="LigneCommandes" Relationship="Self.FK_LigneCommande_Commande" FromRole="Commande" ToRole="LigneCommande" />
+          <NavigationProperty Name="MouvementStocks" Relationship="Self.FK_MouvementStock_Commande" FromRole="Commande" ToRole="MouvementStock" />
+        </EntityType>
+        <EntityType Name="Facture">
+          <Key>
+            <PropertyRef Name="NumeroFacture" />
+          </Key>
+          <Property Name="NumeroFacture" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="DateFacture" Type="DateTime" Nullable="false" Precision="7" />
+          <Property Name="CodeFacture" Type="String" MaxLength="20" FixedLength="false" Unicode="true" annotation:StoreGeneratedPattern="Computed" />
+          <Property Name="NumeroCommande" Type="Int32" Nullable="false" />
+          <Property Name="DateCommande" Type="DateTime" Nullable="false" Precision="7" />
+          <Property Name="CodeClient" Type="Int32" Nullable="false" />
+          <Property Name="NomClient" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="PrenomClient" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="AdresseClient" Type="String" MaxLength="250" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="TelephoneClient" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="EmailClient" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="AdresseLivraison" Type="String" MaxLength="250" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="TotalHT" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="TotalTVA" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="TimbreFiscal" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="TotalTTC" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <NavigationProperty Name="Commande" Relationship="Self.FK_Facture_Commande" FromRole="Facture" ToRole="Commande" />
+          <NavigationProperty Name="LigneFactures" Relationship="Self.FK_LigneFacture_Facture" FromRole="Facture" ToRole="LigneFacture" />
+        </EntityType>
+        <EntityType Name="LigneCommande">
+          <Key>
+            <PropertyRef Name="NumeroCommande" />
+            <PropertyRef Name="CodeArticle" />
+          </Key>
+          <Property Name="NumeroCommande" Type="Int32" Nullable="false" />
+          <Property Name="CodeArticle" Type="Int32" Nullable="false" />
+          <Property Name="Quantite" Type="Int32" Nullable="false" />
+          <Property Name="PrixUnitaire" Type="Decimal" Precision="10" Scale="2" Nullable="false" />
+          <NavigationProperty Name="Article" Relationship="Self.FK_LigneCommande_Article" FromRole="LigneCommande" ToRole="Article" />
+          <NavigationProperty Name="Commande" Relationship="Self.FK_LigneCommande_Commande" FromRole="LigneCommande" ToRole="Commande" />
+        </EntityType>
+        <EntityType Name="LigneFacture">
+          <Key>
+            <PropertyRef Name="IdLigneFacture" />
+          </Key>
+          <Property Name="IdLigneFacture" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="NumeroFacture" Type="Int32" Nullable="false" />
+          <Property Name="CodeArticle" Type="Int32" Nullable="false" />
+          <Property Name="Designation" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="PrixUnitaireHT" Type="Decimal" Precision="10" Scale="2" Nullable="false" />
+          <Property Name="Quantite" Type="Int32" Nullable="false" />
+          <Property Name="TauxTVA" Type="Decimal" Precision="5" Scale="2" Nullable="false" />
+          <Property Name="MontantHT" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="MontantTVA" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="MontantTTC" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <NavigationProperty Name="Facture" Relationship="Self.FK_LigneFacture_Facture" FromRole="LigneFacture" ToRole="Facture" />
+        </EntityType>
+        <EntityType Name="MouvementStock">
+          <Key>
+            <PropertyRef Name="IdMouvement" />
+          </Key>
+          <Property Name="IdMouvement" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="CodeArticle" Type="Int32" Nullable="false" />
+          <Property Name="DateMouvement" Type="DateTime" Nullable="false" Precision="7" />
+          <Property Name="TypeMouvement" Type="String" MaxLength="10" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Quantite" Type="Int32" Nullable="false" />
+          <Property Name="StockApres" Type="Int32" Nullable="false" />
+          <Property Name="NumeroCommande" Type="Int32" />
+          <Property Name="Motif" Type="String" MaxLength="250" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="Article" Relationship="Self.FK_MouvementStock_Article" FromRole="MouvementStock" ToRole="Article" />
+          <NavigationProperty Name="Commande" Relationship="Self.FK_MouvementStock_Commande" FromRole="MouvementStock" ToRole="Commande" />
+        </EntityType>
+        <Association Name="FK_Article_Categorie">
+          <End Role="Categorie" Type="Self.Categorie" Multiplicity="1" />
+          <End Role="Article" Type="Self.Article" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Categorie">
+              <PropertyRef Name="CodeCategorie" />
+            </Principal>
+            <Dependent Role="Article">
+              <PropertyRef Name="CodeCategorie" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Commande_Client">
+          <End Role="Client" Type="Self.Client" Multiplicity="1" />
+          <End Role="Commande" Type="Self.Commande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Client">
+              <PropertyRef Name="CodeClient" />
+            </Principal>
+            <Dependent Role="Commande">
+              <PropertyRef Name="CodeClient" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Facture_Commande">
+          <End Role="Commande" Type="Self.Commande" Multiplicity="1" />
+          <End Role="Facture" Type="Self.Facture" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Commande">
+              <PropertyRef Name="NumeroCommande" />
+            </Principal>
+            <Dependent Role="Facture">
+              <PropertyRef Name="NumeroCommande" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_LigneCommande_Article">
+          <End Role="Article" Type="Self.Article" Multiplicity="1" />
+          <End Role="LigneCommande" Type="Self.LigneCommande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Article">
+              <PropertyRef Name="CodeArticle" />
+            </Principal>
+            <Dependent Role="LigneCommande">
+              <PropertyRef Name="CodeArticle" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_LigneCommande_Commande">
+          <End Role="Commande" Type="Self.Commande" Multiplicity="1" />
+          <End Role="LigneCommande" Type="Self.LigneCommande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Commande">
+              <PropertyRef Name="NumeroCommande" />
+            </Principal>
+            <Dependent Role="LigneCommande">
+              <PropertyRef Name="NumeroCommande" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_LigneFacture_Facture">
+          <End Role="Facture" Type="Self.Facture" Multiplicity="1" />
+          <End Role="LigneFacture" Type="Self.LigneFacture" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Facture">
+              <PropertyRef Name="NumeroFacture" />
+            </Principal>
+            <Dependent Role="LigneFacture">
+              <PropertyRef Name="NumeroFacture" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_MouvementStock_Article">
+          <End Role="Article" Type="Self.Article" Multiplicity="1" />
+          <End Role="MouvementStock" Type="Self.MouvementStock" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Article">
+              <PropertyRef Name="CodeArticle" />
+            </Principal>
+            <Dependent Role="MouvementStock">
+              <PropertyRef Name="CodeArticle" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_MouvementStock_Commande">
+          <End Role="Commande" Type="Self.Commande" Multiplicity="0..1" />
+          <End Role="MouvementStock" Type="Self.MouvementStock" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Commande">
+              <PropertyRef Name="NumeroCommande" />
+            </Principal>
+            <Dependent Role="MouvementStock">
+              <PropertyRef Name="NumeroCommande" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityContainer Name="GestionCommandeEntities" annotation:LazyLoadingEnabled="false">
+          <EntitySet Name="Articles" EntityType="Self.Article" />
+          <EntitySet Name="Categories" EntityType="Self.Categorie" />
+          <EntitySet Name="Clients" EntityType="Self.Client" />
+          <EntitySet Name="Commandes" EntityType="Self.Commande" />
+          <EntitySet Name="Factures" EntityType="Self.Facture" />
+          <EntitySet Name="LigneCommandes" EntityType="Self.LigneCommande" />
+          <EntitySet Name="LigneFactures" EntityType="Self.LigneFacture" />
+          <EntitySet Name="MouvementStocks" EntityType="Self.MouvementStock" />
+          <AssociationSet Name="FK_Article_Categorie" Association="Self.FK_Article_Categorie">
+            <End Role="Categorie" EntitySet="Categories" />
+            <End Role="Article" EntitySet="Articles" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Commande_Client" Association="Self.FK_Commande_Client">
+            <End Role="Client" EntitySet="Clients" />
+            <End Role="Commande" EntitySet="Commandes" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Facture_Commande" Association="Self.FK_Facture_Commande">
+            <End Role="Commande" EntitySet="Commandes" />
+            <End Role="Facture" EntitySet="Factures" />
+          </AssociationSet>
+          <AssociationSet Name="FK_LigneCommande_Article" Association="Self.FK_LigneCommande_Article">
+            <End Role="Article" EntitySet="Articles" />
+            <End Role="LigneCommande" EntitySet="LigneCommandes" />
+          </AssociationSet>
+          <AssociationSet Name="FK_LigneCommande_Commande" Association="Self.FK_LigneCommande_Commande">
+            <End Role="Commande" EntitySet="Commandes" />
+            <End Role="LigneCommande" EntitySet="LigneCommandes" />
+          </AssociationSet>
+          <AssociationSet Name="FK_LigneFacture_Facture" Association="Self.FK_LigneFacture_Facture">
+            <End Role="Facture" EntitySet="Factures" />
+            <End Role="LigneFacture" EntitySet="LigneFactures" />
+          </AssociationSet>
+          <AssociationSet Name="FK_MouvementStock_Article" Association="Self.FK_MouvementStock_Article">
+            <End Role="Article" EntitySet="Articles" />
+            <End Role="MouvementStock" EntitySet="MouvementStocks" />
+          </AssociationSet>
+          <AssociationSet Name="FK_MouvementStock_Commande" Association="Self.FK_MouvementStock_Commande">
+            <End Role="Commande" EntitySet="Commandes" />
+            <End Role="MouvementStock" EntitySet="MouvementStocks" />
+          </AssociationSet>
+        </EntityContainer>
+      </Schema>
+    </edmx:ConceptualModels>
+    <!-- C-S mapping content -->
+    <edmx:Mappings>
+      <Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
+        <EntityContainerMapping StorageEntityContainer="GestionCommandeModelStoreContainer" CdmEntityContainer="GestionCommandeEntities">
+          <EntitySetMapping Name="Articles">
+            <EntityTypeMapping TypeName="GestionCommandeModel.Article">
+              <MappingFragment StoreEntitySet="Article">
+                <ScalarProperty Name="CodeArticle" ColumnName="CodeArticle" />
+                <ScalarProperty Name="Designation" ColumnName="Designation" />
+                <ScalarProperty Name="PrixUnitaire" ColumnName="PrixUnitaire" />
+                <ScalarProperty Name="CodeCategorie" ColumnName="CodeCategorie" />
+                <ScalarProperty Name="StockActuel" ColumnName="StockActuel" />
+                <ScalarProperty Name="SeuilMinimum" ColumnName="SeuilMinimum" />
+                <ScalarProperty Name="TauxTVA" ColumnName="TauxTVA" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Categories">
+            <EntityTypeMapping TypeName="GestionCommandeModel.Categorie">
+              <MappingFragment StoreEntitySet="Categorie">
+                <ScalarProperty Name="CodeCategorie" ColumnName="CodeCategorie" />
+                <ScalarProperty Name="Designation" ColumnName="Designation" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Clients">
+            <EntityTypeMapping TypeName="GestionCommandeModel.Client">
+              <MappingFragment StoreEntitySet="Client">
+                <ScalarProperty Name="CodeClient" ColumnName="CodeClient" />
+                <ScalarProperty Name="Nom" ColumnName="Nom" />
+                <ScalarProperty Name="Prenom" ColumnName="Prenom" />
+                <ScalarProperty Name="Adresse" ColumnName="Adresse" />
+                <ScalarProperty Name="Telephone" ColumnName="Telephone" />
+                <ScalarProperty Name="Email" ColumnName="Email" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Commandes">
+            <EntityTypeMapping TypeName="GestionCommandeModel.Commande">
+              <MappingFragment StoreEntitySet="Commande">
+                <ScalarProperty Name="NumeroCommande" ColumnName="NumeroCommande" />
+                <ScalarProperty Name="CodeClient" ColumnName="CodeClient" />
+                <ScalarProperty Name="DateCommande" ColumnName="DateCommande" />
+                <ScalarProperty Name="AdresseLivraison" ColumnName="AdresseLivraison" />
+                <ScalarProperty Name="Statut" ColumnName="Statut" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Factures">
+            <EntityTypeMapping TypeName="GestionCommandeModel.Facture">
+              <MappingFragment StoreEntitySet="Facture">
+                <ScalarProperty Name="NumeroFacture" ColumnName="NumeroFacture" />
+                <ScalarProperty Name="DateFacture" ColumnName="DateFacture" />
+                <ScalarProperty Name="CodeFacture" ColumnName="CodeFacture" />
+                <ScalarProperty Name="NumeroCommande" ColumnName="NumeroCommande" />
+                <ScalarProperty Name="DateCommande" ColumnName="DateCommande" />
+                <ScalarProperty Name="CodeClient" ColumnName="CodeClient" />
+                <ScalarProperty Name="NomClient" ColumnName="NomClient" />
+                <ScalarProperty Name="PrenomClient" ColumnName="PrenomClient" />
+                <ScalarProperty Name="AdresseClient" ColumnName="AdresseClient" />
+                <ScalarProperty Name="TelephoneClient" ColumnName="TelephoneClient" />
+                <ScalarProperty Name="EmailClient" ColumnName="EmailClient" />
+                <ScalarProperty Name="AdresseLivraison" ColumnName="AdresseLivraison" />
+                <ScalarProperty Name="TotalHT" ColumnName="TotalHT" />
+                <ScalarProperty Name="TotalTVA" ColumnName="TotalTVA" />
+                <ScalarProperty Name="TimbreFiscal" ColumnName="TimbreFiscal" />
+                <ScalarProperty Name="TotalTTC" ColumnName="TotalTTC" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="LigneCommandes">
+            <EntityTypeMapping TypeName="GestionCommandeModel.LigneCommande">
+              <MappingFragment StoreEntitySet="LigneCommande">
+                <ScalarProperty Name="NumeroCommande" ColumnName="NumeroCommande" />
+                <ScalarProperty Name="CodeArticle" ColumnName="CodeArticle" />
+                <ScalarProperty Name="Quantite" ColumnName="Quantite" />
+                <ScalarProperty Name="PrixUnitaire" ColumnName="PrixUnitaire" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="LigneFactures">
+            <EntityTypeMapping TypeName="GestionCommandeModel.LigneFacture">
+              <MappingFragment StoreEntitySet="LigneFacture">
+                <ScalarProperty Name="IdLigneFacture" ColumnName="IdLigneFacture" />
+                <ScalarProperty Name="NumeroFacture" ColumnName="NumeroFacture" />
+                <ScalarProperty Name="CodeArticle" ColumnName="CodeArticle" />
+                <ScalarProperty Name="Designation" ColumnName="Designation" />
+                <ScalarProperty Name="PrixUnitaireHT" ColumnName="PrixUnitaireHT" />
+                <ScalarProperty Name="Quantite" ColumnName="Quantite" />
+                <ScalarProperty Name="TauxTVA" ColumnName="TauxTVA" />
+                <ScalarProperty Name="MontantHT" ColumnName="MontantHT" />
+                <ScalarProperty Name="MontantTVA" ColumnName="MontantTVA" />
+                <ScalarProperty Name="MontantTTC" ColumnName="MontantTTC" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="MouvementStocks">
+            <EntityTypeMapping TypeName="GestionCommandeModel.MouvementStock">
+              <MappingFragment StoreEntitySet="MouvementStock">
+                <ScalarProperty Name="IdMouvement" ColumnName="IdMouvement" />
+                <ScalarProperty Name="CodeArticle" ColumnName="CodeArticle" />
+                <ScalarProperty Name="DateMouvement" ColumnName="DateMouvement" />
+                <ScalarProperty Name="TypeMouvement" ColumnName="TypeMouvement" />
+                <ScalarProperty Name="Quantite" ColumnName="Quantite" />
+                <ScalarProperty Name="StockApres" ColumnName="StockApres" />
+                <ScalarProperty Name="NumeroCommande" ColumnName="NumeroCommande" />
+                <ScalarProperty Name="Motif" ColumnName="Motif" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+        </EntityContainerMapping>
+      </Mapping>
+    </edmx:Mappings>
+  </edmx:Runtime>
+  <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <Connection>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="MetadataArtifactProcessing" Value="EmbedInOutputAssembly" />
+      </DesignerInfoPropertySet>
+    </Connection>
+    <Options>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="ValidateOnBuild" Value="true" />
+        <DesignerProperty Name="EnablePluralization" Value="true" />
+        <DesignerProperty Name="IncludeForeignKeysInModel" Value="true" />
+        <DesignerProperty Name="UseLegacyProvider" Value="false" />
+        <DesignerProperty Name="CodeGenerationStrategy" Value="None" />
+      </DesignerInfoPropertySet>
+    </Options>
+    <!-- Diagram content (shape and connector positions) -->
+    <Diagrams></Diagrams>
+  </Designer>
+</edmx:Edmx>

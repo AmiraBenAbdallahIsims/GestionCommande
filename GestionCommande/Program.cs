@@ -2,6 +2,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using Controllers;
 
 namespace GestionCommande
 {
@@ -34,16 +35,18 @@ namespace GestionCommande
     }
 
     /// <summary>
-    /// Formulaire principal de l'application
+    /// Formulaire principal de l'application : accès à tous les modules.
     /// </summary>
     public class MainForm : Form
     {
+        private readonly Label lblAlerteStock = new Label();
+
         public MainForm()
         {
             // Configuration de la fenêtre
             this.Text = "Gestion des Commandes";
-            this.Width = 600;
-            this.Height = 400;
+            this.Width = 760;
+            this.Height = 560;
             this.StartPosition = FormStartPosition.CenterScreen;
             this.BackColor = Color.White;
 
@@ -52,7 +55,7 @@ namespace GestionCommande
             lblTitle.Text =
                 "Bienvenue dans l'application Gestion Commande";
             lblTitle.Dock = DockStyle.Top;
-            lblTitle.Height = 100;
+            lblTitle.Height = 90;
             lblTitle.TextAlign = ContentAlignment.MiddleCenter;
             lblTitle.Font = new Font(
                 "Arial",
@@ -60,40 +63,96 @@ namespace GestionCommande
                 FontStyle.Bold
             );
 
-            // Bouton pour ouvrir CommandeForm
-            Button btnCommande = new Button();
-            btnCommande.Text = "Ouvrir la gestion des commandes";
-            btnCommande.Dock = DockStyle.Fill;
-            btnCommande.Font = new Font("Arial", 12);
+            // Grille de boutons : un bouton par module
+            TableLayoutPanel menu = new TableLayoutPanel();
+            menu.Dock = DockStyle.Fill;
+            menu.ColumnCount = 2;
+            menu.RowCount = 4;
+            menu.Padding = new Padding(30, 0, 30, 10);
+            menu.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            menu.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            for (int i = 0; i < 4; i++)
+                menu.RowStyles.Add(new RowStyle(SizeType.Percent, 25));
 
-            btnCommande.Click += BtnCommande_Click;
+            // La création d'une commande (CommandeForm) se fait depuis
+            // « Liste des commandes » > « Nouvelle commande ».
+            AjouterBouton(menu, "Liste des commandes", (s, e) => Ouvrir(new ListeCommandesForm()));
+            AjouterBouton(menu, "Factures", (s, e) => Ouvrir(new ListeFacturesForm()));
+            AjouterBouton(menu, "Gestion des clients", (s, e) => Ouvrir(new GestionClientForm()));
+            AjouterBouton(menu, "Gestion des articles", (s, e) => Ouvrir(new GestionArticleForm()));
+            AjouterBouton(menu, "Gestion des stocks", (s, e) => Ouvrir(new GestionStockForm()));
+            AjouterBouton(menu, "Historique des stocks", (s, e) => Ouvrir(new HistoriqueStockForm()));
+            Button tableauDeBord =
+                AjouterBouton(menu, "Tableau de bord", (s, e) => Ouvrir(new TableauDeBordForm()));
+            menu.SetColumnSpan(tableauDeBord, 2); // 7 boutons : le dernier occupe toute la ligne
+
+            // Alerte de stock (articles sous le seuil minimum)
+            lblAlerteStock.Dock = DockStyle.Bottom;
+            lblAlerteStock.Height = 34;
+            lblAlerteStock.TextAlign = ContentAlignment.MiddleCenter;
+            lblAlerteStock.Font = new Font("Arial", 10, FontStyle.Bold);
+            lblAlerteStock.ForeColor = Color.Firebrick;
+            lblAlerteStock.Cursor = Cursors.Hand;
+            lblAlerteStock.Click += (s, e) => Ouvrir(new GestionStockForm());
 
             // Ajouter les contrôles à la fenêtre
-            this.Controls.Add(btnCommande);
+            this.Controls.Add(menu);
+            this.Controls.Add(lblAlerteStock);
             this.Controls.Add(lblTitle);
+
+            this.Shown += (s, e) => ActualiserAlerteStock();
+        }
+
+        private Button AjouterBouton(TableLayoutPanel menu, string texte, EventHandler action)
+        {
+            Button bouton = new Button();
+            bouton.Text = texte;
+            bouton.Dock = DockStyle.Fill;
+            bouton.Margin = new Padding(8);
+            bouton.Font = new Font("Arial", 11);
+            bouton.Click += action;
+            menu.Controls.Add(bouton);
+            return bouton;
         }
 
         /// <summary>
-        /// Ouvrir le formulaire des commandes
+        /// Ouvre un module en fenêtre modale puis met à jour l'alerte de stock.
         /// </summary>
-        private void BtnCommande_Click(object sender, EventArgs e)
+        private void Ouvrir(Form form)
         {
             try
             {
-                using (CommandeForm cmdForm = new CommandeForm())
+                using (form)
                 {
-                    cmdForm.ShowDialog();
+                    form.ShowDialog(this);
                 }
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Impossible d'ouvrir CommandeForm :\n" +
-                    ex.Message,
+                    "Impossible d'ouvrir le module :\n" + ex.Message,
                     "Erreur",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
+            }
+
+            ActualiserAlerteStock();
+        }
+
+        private void ActualiserAlerteStock()
+        {
+            try
+            {
+                int nombre = new StockController().GetArticlesSousSeuil().Count;
+
+                lblAlerteStock.Text = nombre == 0
+                    ? ""
+                    : "⚠ " + nombre + " article(s) sous le seuil minimum — cliquer pour voir le stock";
+            }
+            catch (Exception ex)
+            {
+                lblAlerteStock.Text = "⚠ Base de données inaccessible : " + ex.Message;
             }
         }
     }

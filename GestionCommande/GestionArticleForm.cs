@@ -17,6 +17,9 @@ namespace GestionCommande
         private readonly TextBox txtDesignation = new TextBox();
         private readonly NumericUpDown numPrix = new NumericUpDown();
         private readonly ComboBox cmbCategorie = new ComboBox();
+        private readonly NumericUpDown numTauxTVA = new NumericUpDown();
+        private readonly NumericUpDown numSeuil = new NumericUpDown();
+        private readonly Label lblStock = new Label();
 
         private int codeSelectionne = 0;
 
@@ -42,6 +45,28 @@ namespace GestionCommande
             cmbCategorie.SetBounds(150, 102, 280, 25);
             cmbCategorie.DropDownStyle = ComboBoxStyle.DropDownList;
             Controls.Add(cmbCategorie);
+
+            // Taux de TVA (%) : 19 par défaut ; taux tunisiens usuels 7, 13, 19.
+            AjouterLabel("Taux TVA (%) :", 470, 25);
+            numTauxTVA.SetBounds(600, 22, 120, 25);
+            numTauxTVA.DecimalPlaces = 2;
+            numTauxTVA.Minimum = 0;
+            numTauxTVA.Maximum = 100;
+            numTauxTVA.Value = 19;
+            Controls.Add(numTauxTVA);
+
+            AjouterLabel("Seuil minimum :", 470, 65);
+            numSeuil.SetBounds(600, 62, 120, 25);
+            numSeuil.Minimum = 0;
+            numSeuil.Maximum = 1000000;
+            Controls.Add(numSeuil);
+
+            // Le stock n'est pas saisi ici : il évolue par les mouvements de stock.
+            AjouterLabel("Stock actuel :", 470, 105);
+            lblStock.SetBounds(600, 105, 200, 20);
+            lblStock.Font = new Font(Font, FontStyle.Bold);
+            lblStock.Text = "—";
+            Controls.Add(lblStock);
 
             AjouterBouton("Ajouter", 20, 150, AjouterArticle);
             AjouterBouton("Modifier", 145, 150, ModifierArticle);
@@ -135,6 +160,11 @@ namespace GestionCommande
             numPrix.Value = a.PrixUnitaire;
 
             cmbCategorie.SelectedValue = a.CodeCategorie;
+            numTauxTVA.Value = a.TauxTVA;
+            numSeuil.Value = a.SeuilMinimum;
+            lblStock.Text = a.StockActuel.ToString() +
+                            (a.EstSousSeuil ? "  (sous le seuil)" : "");
+            lblStock.ForeColor = a.EstSousSeuil ? Color.Firebrick : Color.DarkGreen;
         }
 
         private Article LireArticle()
@@ -150,7 +180,9 @@ namespace GestionCommande
                 CodeArticle = codeSelectionne,
                 Designation = txtDesignation.Text.Trim(),
                 PrixUnitaire = numPrix.Value,
-                CodeCategorie = Convert.ToInt32(cmbCategorie.SelectedValue)
+                CodeCategorie = Convert.ToInt32(cmbCategorie.SelectedValue),
+                TauxTVA = numTauxTVA.Value,
+                SeuilMinimum = (int)numSeuil.Value
             };
         }
 
@@ -230,6 +262,10 @@ namespace GestionCommande
             codeSelectionne = 0;
             txtDesignation.Clear();
             numPrix.Value = 0;
+            numTauxTVA.Value = 19;
+            numSeuil.Value = 0;
+            lblStock.Text = "—";
+            lblStock.ForeColor = SystemColors.ControlText;
 
             if (cmbCategorie.Items.Count > 0)
                 cmbCategorie.SelectedIndex = 0;

@@ -10,3 +10,5 @@ obj/
 # Build files
 Debug/
 Release/
+# Paquets NuGet (restaurés automatiquement)
+packages/
