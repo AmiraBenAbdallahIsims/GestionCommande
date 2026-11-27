@@ -26,7 +26,7 @@ namespace Controllers.Internal
                     .SelectMany(e => e.ValidationErrors)
                     .Select(e => "- " + e.PropertyName + " : " + e.ErrorMessage);
 
-                throw new BusinessException(
+                throw new DonneeInvalideException(
                     "Données invalides :\n" + string.Join("\n", erreurs), ex);
             }
             catch (DbUpdateException ex)
@@ -34,7 +34,7 @@ namespace Controllers.Internal
                 SqlException sql = TrouverSqlException(ex);
 
                 if (sql != null && (sql.Number == 2627 || sql.Number == 2601))
-                    throw new BusinessException("Cet enregistrement existe déjà.", ex);
+                    throw new DoublonException("Cet enregistrement existe déjà.", ex);
 
                 if (sql != null && sql.Number == 547)
                     throw new BusinessException(

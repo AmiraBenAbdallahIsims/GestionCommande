@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -128,11 +128,11 @@ namespace GestionCommande
             string[,] tuiles =
             {
                 { "commandes", "Commandes" },
+                { "attente", "En attente de validation" },
+                { "livrees", "Livrées" },
                 { "ca", "Chiffre d'affaires HT" },
-                { "caFacture", "Facturé TTC" },
-                { "panier", "Panier moyen HT" },
-                { "clients", "Clients actifs" },
-                { "sousSeuil", "Articles sous le seuil" }
+                { "livraisons", "Livraisons OK / échec" },
+                { "sousSeuil", "Stock sous le seuil" }
             };
 
             for (int i = 0; i < tuiles.GetLength(0); i++)
@@ -352,19 +352,20 @@ namespace GestionCommande
 
         private void AfficherIndicateurs(IndicateursCles k)
         {
-            valeursKpi["commandes"].Text = k.NombreCommandes.ToString("N0", Ui.Fr) +
-                (k.NombreCommandesAnnulees > 0 ? "  (+" + k.NombreCommandesAnnulees + " annulée(s))" : "");
-            valeursKpi["commandes"].Font = new Font("Segoe UI", k.NombreCommandesAnnulees > 0 ? 13f : 17f, FontStyle.Bold);
+            valeursKpi["commandes"].Text = k.NombreCommandes.ToString("N0", Ui.Fr);
+            valeursKpi["attente"].Text = k.CommandesEnAttente.ToString("N0", Ui.Fr);
+            valeursKpi["attente"].ForeColor = k.CommandesEnAttente > 0 ? Theme.Attention : TextePrincipal;
+            valeursKpi["livrees"].Text = k.CommandesTerminees.ToString("N0", Ui.Fr) + "  (" + k.CommandesEnCours + " en cours)";
+            valeursKpi["livrees"].Font = new Font("Segoe UI", 13f, FontStyle.Bold);
             valeursKpi["ca"].Text = Ui.Montant(k.ChiffreAffairesHT);
-            valeursKpi["caFacture"].Text = Ui.Montant(k.ChiffreAffairesFactureTTC);
-            valeursKpi["panier"].Text = Ui.Montant(k.PanierMoyenHT);
-            valeursKpi["clients"].Text = k.NombreClientsActifs.ToString("N0", Ui.Fr);
+            valeursKpi["livraisons"].Text = k.LivraisonsEffectuees + " / " + k.LivraisonsEchouees;
+            valeursKpi["livraisons"].ForeColor = k.LivraisonsEchouees > 0 ? Critique : TextePrincipal;
 
             // Statut « critique » : couleur + icône + libellé (jamais la couleur seule).
             bool alerte = k.NombreArticlesSousSeuil > 0;
             valeursKpi["sousSeuil"].Text = (alerte ? "⚠ " : "") + k.NombreArticlesSousSeuil;
             valeursKpi["sousSeuil"].ForeColor = alerte ? Critique : TextePrincipal;
-            kpiSousSeuilTitre.Text = alerte ? "Sous le seuil : à réapprovisionner" : "Articles sous le seuil";
+            kpiSousSeuilTitre.Text = "Stock sous le seuil";
         }
 
         private static void RemplirColonnes(Chart chart, IEnumerable<string> libelles, IEnumerable<double> valeurs, string format)
@@ -418,6 +419,7 @@ namespace GestionCommande
                 LabelForeColor = TexteSecondaire
             };
             serie["PointWidth"] = "0.6";
+            serie["BarLabelStyle"] = "Outside";
 
             // Ordre inversé : le premier du classement apparaît en haut.
             var l = libelles.ToList();
@@ -429,7 +431,7 @@ namespace GestionCommande
 
             // Marge à droite : l'étiquette de la plus grande barre reste à l'extérieur, lisible.
             double max = v.Count == 0 ? 0 : v.Max();
-            chart.ChartAreas[0].AxisY.Maximum = max > 0 ? max * 1.3 : double.NaN;
+            chart.ChartAreas[0].AxisY.Maximum = max > 0 ? max * 1.45 : double.NaN;
             chart.ChartAreas[0].AxisY.LabelStyle.Format = "#,0";
             serie.SmartLabelStyle.Enabled = false;
 
@@ -442,7 +444,17 @@ namespace GestionCommande
             chartStatuts.Legends.Clear();
 
             // Couleur liée au statut (ordre fixe), jamais au rang.
-            Color[] couleurs = { Serie1, Serie2, Serie3 };
+            Color[] couleurs =
+            {
+                ColorTranslator.FromHtml("#f2a600"), // en attente
+                Serie1,                              // validée
+                ColorTranslator.FromHtml("#ec4647"), // refusée
+                ColorTranslator.FromHtml("#6a4ce2"), // en préparation
+                Serie3,                              // prête
+                Serie2,                              // en cours de livraison
+                ColorTranslator.FromHtml("#008a17"), // livrée
+                ColorTranslator.FromHtml("#9ca3af")  // annulée
+            };
 
             var serie = new Series
             {
@@ -451,9 +463,9 @@ namespace GestionCommande
                 BorderWidth = 2,
                 Font = PoliceGraphique
             };
-            serie["DoughnutRadius"] = "45";
-            serie["PieLabelStyle"] = "Outside";
-            serie["PieLineColor"] = "#999999";
+            serie["DoughnutRadius"] = "50";
+            // 8 statuts : les nombres sont dans la légende (lisible même pour les petites parts).
+            serie["PieLabelStyle"] = "Disabled";
 
             for (int i = 0; i < statuts.Count; i++)
             {
@@ -461,9 +473,11 @@ namespace GestionCommande
                 int index = serie.Points.AddXY(s.Libelle, s.NombreCommandes);
                 DataPoint p = serie.Points[index];
                 p.Color = couleurs[i % couleurs.Length];
-                p.LegendText = s.Libelle;
+                p.LegendText = s.Libelle + " : " + s.NombreCommandes;
                 p.ToolTip = s.Libelle + " : " + s.NombreCommandes + " commande(s) — " + Ui.Montant(s.MontantHT);
-                p.Label = s.NombreCommandes > 0 ? s.Libelle + " : " + s.NombreCommandes : "";
+
+                if (s.NombreCommandes == 0) p.IsEmpty = true;
+                p.IsVisibleInLegend = s.NombreCommandes > 0;
                 p.LabelForeColor = TextePrincipal;
             }
 

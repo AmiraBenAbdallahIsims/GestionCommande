@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using Controllers;
+using Controllers.Securite;
 using Models;
 
 namespace GestionCommande
@@ -90,12 +91,17 @@ namespace GestionCommande
             numQuantite.ThousandsSeparator = true;
             groupe.Controls.Add(numQuantite);
 
-            groupe.Controls.Add(Ui.CreerLabel("Motif :", 15, 102));
+            groupe.Controls.Add(Ui.CreerLabel("Motif * :", 15, 102));
             txtMotif.SetBounds(110, 102, 595, 25);
             txtMotif.MaxLength = 250;
             groupe.Controls.Add(txtMotif);
 
             groupe.Controls.Add(Ui.CreerBouton("Enregistrer le mouvement", 725, 98, 200, EnregistrerMouvement));
+
+            // Mouvements manuels : RESPONSABLE_STOCK uniquement (contrôlé aussi côté métier).
+            groupe.Enabled = Autorisation.Peut(Permission.StockGerer);
+            if (!groupe.Enabled)
+                groupe.Text = "Mouvement de stock (réservé au responsable stock)";
 
             Controls.Add(groupe);
             MettreAJourLibelleQuantite();

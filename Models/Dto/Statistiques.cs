@@ -13,11 +13,23 @@ namespace Models.Dto
     /// <summary>Indicateurs clés du tableau de bord pour une période.</summary>
     public class IndicateursCles
     {
-        /// <summary>Commandes non annulées de la période.</summary>
+        /// <summary>Toutes les commandes créées sur la période.</summary>
         public int NombreCommandes { get; set; }
-        public int NombreCommandesAnnulees { get; set; }
+        public int CommandesEnAttente { get; set; }
 
-        /// <summary>CA HT des commandes non annulées (prix figés des lignes).</summary>
+        /// <summary>Validées, en préparation, prêtes ou en cours de livraison.</summary>
+        public int CommandesEnCours { get; set; }
+
+        /// <summary>Commandes livrées.</summary>
+        public int CommandesTerminees { get; set; }
+        public int NombreCommandesAnnulees { get; set; }
+        public int CommandesRefusees { get; set; }
+        public int LivraisonsEffectuees { get; set; }
+
+        /// <summary>Livraisons en échec ou retournées.</summary>
+        public int LivraisonsEchouees { get; set; }
+
+        /// <summary>CA HT des commandes validées et suivantes (prix figés, remise déduite).</summary>
         public decimal ChiffreAffairesHT { get; set; }
 
         /// <summary>Total TTC des factures émises sur la période.</summary>

@@ -22,13 +22,21 @@ public partial class Commande
     public Commande()
     {
 
-        this.Statut = "Validee";
+        this.Statut = "EN_ATTENTE_VALIDATION";
+
+        this.Origine = "COMMERCIAL";
+
+        this.RemisePourcent = 0m;
 
         this.Factures = new HashSet<Facture>();
 
         this.LigneCommandes = new HashSet<LigneCommande>();
 
         this.MouvementStocks = new HashSet<MouvementStock>();
+
+        this.HistoriqueStatutCommandes = new HashSet<HistoriqueStatutCommande>();
+
+        this.Livraisons = new HashSet<Livraison>();
 
     }
 
@@ -42,6 +50,18 @@ public partial class Commande
     public string AdresseLivraison { get; set; }
 
     public string Statut { get; set; }
+
+    public string Origine { get; set; }
+
+    public Nullable<int> CreeParUtilisateurId { get; set; }
+
+    public Nullable<int> ValideParUtilisateurId { get; set; }
+
+    public Nullable<System.DateTime> DateValidation { get; set; }
+
+    public string MotifRefus { get; set; }
+
+    public decimal RemisePourcent { get; set; }
 
 
 
@@ -62,6 +82,22 @@ public partial class Commande
 
     [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
     public virtual ICollection<MouvementStock> MouvementStocks { get; set; }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual ICollection<HistoriqueStatutCommande> HistoriqueStatutCommandes { get; set; }
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual Utilisateur CreePar { get; set; }
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual Utilisateur ValidePar { get; set; }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual ICollection<Livraison> Livraisons { get; set; }
 
 }
 

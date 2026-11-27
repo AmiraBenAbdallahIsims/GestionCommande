@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -30,7 +30,7 @@ namespace GestionCommande
             articleInitial = codeArticle;
 
             Text = "Historique des mouvements de stock";
-            Size = new Size(1050, 620);
+            Size = new Size(1320, 620);
             MinimumSize = new Size(900, 500);
             StartPosition = FormStartPosition.CenterParent;
             BackColor = Color.White;
@@ -70,7 +70,9 @@ namespace GestionCommande
             Ui.Colonne(grille, "Quantite", "Quantité", 90, null, true);
             Ui.Colonne(grille, "StockApres", "Stock après", 90, "N0", true);
             Ui.Colonne(grille, "NumeroCommande", "Commande", 85, null, true);
-            Ui.Colonne(grille, "Motif", "Motif", 240);
+            Ui.Colonne(grille, "Motif", "Motif", 220);
+            Ui.Colonne(grille, "IdUtilisateur", "Par", 130).Name = "Par";
+            Ui.Colonne(grille, "FournisseurId", "Fournisseur", 140).Name = "Fournisseur";
             grille.CellFormatting += Grille_CellFormatting;
             Controls.Add(grille);
 
@@ -144,7 +146,17 @@ namespace GestionCommande
 
             string colonne = grille.Columns[e.ColumnIndex].Name;
 
-            if (colonne == "Quantite")
+            if (colonne == "Par")
+            {
+                e.Value = m.Utilisateur == null ? "" : m.Utilisateur.Prenom + " " + m.Utilisateur.Nom;
+                e.FormattingApplied = true;
+            }
+            else if (colonne == "Fournisseur")
+            {
+                e.Value = m.Fournisseur == null ? "" : m.Fournisseur.Nom;
+                e.FormattingApplied = true;
+            }
+            else if (colonne == "Quantite")
             {
                 int signe = m.TypeMouvement == TypeMouvementStock.Sortie ? -m.Quantite : m.Quantite;
                 e.Value = signe.ToString("+#,0;-#,0;0", Ui.Fr);

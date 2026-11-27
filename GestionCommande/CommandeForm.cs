@@ -4,6 +4,8 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using Controllers;
+using Controllers.Securite;
+using Models.Dto;
 using Models;
 using Views;
 
@@ -21,6 +23,7 @@ namespace GestionCommande
         private TextBox txtAdresse;
         private TextBox txtArticle;
         private NumericUpDown numQuantite;
+        private readonly NumericUpDown numRemise = new NumericUpDown();
         private DataGridView grille;
         private Label lblTotal;
 
@@ -62,9 +65,10 @@ namespace GestionCommande
                 "Choisir client", 515, 70, 130,
                 BtnChoisirClient_Click);
 
-            AjouterBouton(
-                "Gérer clients", 655, 70, 150,
-                BtnGererClients_Click);
+            if (Autorisation.Peut(Permission.ClientsGerer))
+                AjouterBouton(
+                    "Gérer clients", 655, 70, 150,
+                    BtnGererClients_Click);
 
             // Adresse de livraison
             AjouterLabel("Adresse livraison :", 25, 120);
@@ -93,9 +97,10 @@ namespace GestionCommande
                 "Choisir article", 515, 160, 130,
                 BtnChoisirArticle_Click);
 
-            AjouterBouton(
-                "Gérer articles", 655, 160, 150,
-                BtnGererArticles_Click);
+            if (Autorisation.Peut(Permission.ProduitsGerer))
+                AjouterBouton(
+                    "Gérer articles", 655, 160, 150,
+                    BtnGererArticles_Click);
 
             // Quantité
             AjouterLabel("Quantité :", 25, 210);
@@ -114,6 +119,14 @@ namespace GestionCommande
             AjouterBouton(
                 "Ajouter à la commande", 280, 203, 220,
                 BtnAjouterLigne_Click);
+
+            // Remise commerciale (%) : au-delà du seuil, la commande passe en validation manuelle.
+            AjouterLabel("Remise (%) :", 520, 210);
+            numRemise.SetBounds(610, 207, 80, 25);
+            numRemise.DecimalPlaces = 2;
+            numRemise.Maximum = 100;
+            numRemise.ValueChanged += (s, e) => CalculerTotal();
+            Controls.Add(numRemise);
 
             // Tableau des articles commandés
             grille = new DataGridView
@@ -342,10 +355,12 @@ namespace GestionCommande
             if (lblTotal == null)
                 return;
 
-            decimal total = lignes.Sum(l => l.SousTotal);
+            decimal brut = lignes.Sum(l => l.SousTotal);
+            decimal net = brut * (1 - numRemise.Value / 100m);
 
-            lblTotal.Text =
-                "Total : " + total.ToString("N2") + " DT";
+            lblTotal.Text = numRemise.Value > 0
+                ? "Total HT : " + net.ToString("N2") + " DT  (remise " + numRemise.Value.ToString("0.##") + " % sur " + brut.ToString("N2") + ")"
+                : "Total HT : " + brut.ToString("N2") + " DT";
         }
 
         // Enregistrer la commande
@@ -375,24 +390,38 @@ namespace GestionCommande
 
             try
             {
-                int numero = new CommandeController().Enregistrer(
+                // Contrôle automatique : validée directement, ou en attente d'un commercial.
+                ResultatCommande resultat = new CommandeController().Creer(
                     clientSelectionne.CodeClient,
                     txtAdresse.Text,
-                    lignes.ToList());
+                    lignes.ToList(),
+                    numRemise.Value);
 
-                decimal total = lignes.Sum(l => l.SousTotal);
+                if (resultat.ValideeAutomatiquement)
+                {
+                    string message = "Commande n° " + resultat.NumeroCommande + " enregistrée et validée automatiquement.\n" +
+                                     "Le stock est réservé ; elle part en préparation.";
 
-                DialogResult facturer = MessageBox.Show(
-                    "Commande enregistrée avec succès !\n" +
-                    "Numéro : " + numero + "\n" +
-                    "Total HT : " + total.ToString("N2") + " DT\n\n" +
-                    "Voulez-vous générer la facture maintenant ?",
-                    "Confirmation",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Information);
-
-                if (facturer == DialogResult.Yes)
-                    GenererFacture(numero);
+                    if (Autorisation.Peut(Permission.FacturesGerer))
+                    {
+                        if (MessageBox.Show(message + "\n\nGénérer la facture maintenant ?", "Commande validée",
+                                MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                            GenererFacture(resultat.NumeroCommande);
+                    }
+                    else
+                    {
+                        MessageBox.Show(message, "Commande validée", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                }
+                else
+                {
+                    MessageBox.Show(
+                        "Commande n° " + resultat.NumeroCommande + " enregistrée : elle doit être validée manuellement.\n\n" +
+                        "Raison : " + string.Join(" ; ", resultat.MotifsValidation) + "\n\n" +
+                        "Elle apparaît dans la file « Commandes à valider » d'un commercial (ou de l'administrateur " +
+                        "si vous en êtes le créateur).",
+                        "Validation requise", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
 
                 // Réinitialiser le formulaire
                 clientSelectionne = null;
@@ -404,6 +433,7 @@ namespace GestionCommande
 
                 lignes.Clear();
                 numQuantite.Value = 1;
+                numRemise.Value = 0;
 
                 CalculerTotal();
             }

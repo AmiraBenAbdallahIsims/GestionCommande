@@ -4,13 +4,16 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using Controllers;
+using Controllers.Securite;
 using Models;
 using Models.Dto;
 
 namespace GestionCommande
 {
     /// <summary>
-    /// Liste des commandes : consultation, détail, facturation et annulation.
+    /// Liste des commandes : filtres, détail, historique, et actions selon le rôle
+    /// (créer, modifier, valider / refuser, annuler, facturer). Chaque action est
+    /// revérifiée par la logique métier.
     /// </summary>
     public class ListeCommandesForm : Form
     {
@@ -24,95 +27,102 @@ namespace GestionCommande
         private readonly DataGridView grilleLignes = Ui.CreerGrille();
         private readonly Label lblDetail = new Label();
 
-        private readonly Button btnModifier;
-        private readonly Button btnFacturer;
-        private readonly Button btnVoirFacture;
-        private readonly Button btnAnnuler;
+        private Button btnModifier, btnValider, btnRefuser, btnAnnuler, btnFacturer, btnVoirFacture;
 
         public ListeCommandesForm()
         {
-            Text = "Liste des commandes";
-            Size = new Size(1100, 720);
-            MinimumSize = new Size(950, 600);
+            Text = "Commandes";
+            Size = new Size(1150, 720);
             StartPosition = FormStartPosition.CenterParent;
-            BackColor = Color.White;
-
-            Controls.Add(Ui.CreerTitre("COMMANDES"));
+            BackColor = Theme.Fond;
 
             // Filtres
-            Controls.Add(Ui.CreerLabel("Du :", 20, 65));
-            dtpDu.SetBounds(55, 65, 120, 25);
-            dtpDu.Format = DateTimePickerFormat.Short;
+            dtpDu.Format = dtpAu.Format = DateTimePickerFormat.Short;
+            dtpDu.Width = dtpAu.Width = 110;
             dtpDu.Value = DateTime.Today.AddMonths(-3);
-            Controls.Add(dtpDu);
-
-            Controls.Add(Ui.CreerLabel("Au :", 190, 65));
-            dtpAu.SetBounds(225, 65, 120, 25);
-            dtpAu.Format = DateTimePickerFormat.Short;
-            Controls.Add(dtpAu);
-
-            Controls.Add(Ui.CreerLabel("Statut :", 360, 65));
-            cmbStatut.SetBounds(415, 65, 130, 25);
             cmbStatut.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbStatut.Items.Add("Tous");
-            foreach (string s in StatutCommande.Tous)
-                cmbStatut.Items.Add(StatutCommande.Libelle(s));
+            cmbStatut.Width = 190;
+            cmbStatut.Items.Add("Tous les statuts");
+            foreach (string s in StatutCommande.Tous) cmbStatut.Items.Add(StatutCommande.Libelle(s));
             cmbStatut.SelectedIndex = 0;
-            Controls.Add(cmbStatut);
 
-            Controls.Add(Ui.CreerBouton("Rechercher", 560, 62, 120, (s, e) => Rechercher()));
+            var filtres = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 42 };
+            filtres.Controls.Add(new Label { Text = "Du", AutoSize = true, Margin = new Padding(0, 9, 4, 0) });
+            filtres.Controls.Add(dtpDu);
+            filtres.Controls.Add(new Label { Text = "au", AutoSize = true, Margin = new Padding(8, 9, 4, 0) });
+            filtres.Controls.Add(dtpAu);
+            filtres.Controls.Add(new Label { Text = "Statut", AutoSize = true, Margin = new Padding(16, 9, 4, 0) });
+            filtres.Controls.Add(cmbStatut);
+            var rechercher = Composants.Bouton("Rechercher", (s, e) => Rechercher(), 110);
+            rechercher.Margin = new Padding(12, 2, 0, 0);
+            filtres.Controls.Add(rechercher);
 
-            // Liste des commandes
-            grille.SetBounds(20, 105, 1040, 300);
-            grille.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            Ui.Colonne(grille, "NumeroCommande", "N°", 60, null, true);
-            Ui.Colonne(grille, "DateCommande", "Date", 130, "dd/MM/yyyy HH:mm");
-            Ui.Colonne(grille, "Client", "Client", 220);
-            Ui.Colonne(grille, "AdresseLivraison", "Adresse de livraison", 230);
-            Ui.Colonne(grille, "LibelleStatut", "Statut", 90);
-            Ui.Colonne(grille, "NombreArticles", "Articles", 70, "N0", true);
+            // Liste
+            grille.Dock = DockStyle.Fill;
+            Ui.Colonne(grille, "NumeroCommande", "N°", 55, null, true);
+            Ui.Colonne(grille, "DateCommande", "Date", 120, "dd/MM/yyyy HH:mm");
+            Ui.Colonne(grille, "Client", "Client", 170);
+            Ui.Colonne(grille, "LibelleStatut", "Statut", 160);
+            Ui.Colonne(grille, "LibelleLivraison", "Livraison", 95);
+            Ui.Colonne(grille, "Origine", "Origine", 95);
+            Ui.Colonne(grille, "CreePar", "Créée par", 130);
             Ui.Colonne(grille, "TotalHT", "Total HT", 110, "N3", true);
             Ui.Colonne(grille, "CodeFacture", "Facture", 120);
             grille.CellFormatting += Grille_CellFormatting;
-            grille.CellDoubleClick += (s, e) =>
-            {
-                if (e.RowIndex >= 0 && Selection?.Statut == StatutCommande.Validee)
-                    Modifier(s, e);
-            };
             grille.SelectionChanged += (s, e) => AfficherDetail();
-            Controls.Add(grille);
+            grille.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) Detail(); };
+            Composants.EtatVide(grille, "Aucune commande sur la période.");
 
             // Détail
-            lblDetail.SetBounds(20, 415, 1000, 20);
-            lblDetail.Font = new Font(Font, FontStyle.Bold);
-            lblDetail.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            Controls.Add(lblDetail);
+            lblDetail.Dock = DockStyle.Bottom;
+            lblDetail.Height = 30;
+            lblDetail.Font = Theme.PoliceGras;
+            lblDetail.TextAlign = ContentAlignment.BottomLeft;
 
-            grilleLignes.SetBounds(20, 440, 1040, 175);
-            grilleLignes.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            grilleLignes.Dock = DockStyle.Bottom;
+            grilleLignes.Height = 150;
             Ui.Colonne(grilleLignes, "CodeArticle", "Code", 70);
-            Ui.Colonne(grilleLignes, "Designation", "Désignation", 380);
+            Ui.Colonne(grilleLignes, "Designation", "Désignation", 360);
             Ui.Colonne(grilleLignes, "PrixUnitaire", "Prix unitaire HT", 140, "N3", true);
             Ui.Colonne(grilleLignes, "Quantite", "Quantité", 90, "N0", true);
             Ui.Colonne(grilleLignes, "SousTotal", "Sous-total HT", 140, "N3", true);
+
+            Controls.Add(grille);
+            Controls.Add(ConstruireActions());
+            Controls.Add(filtres);
+            Controls.Add(lblDetail);
             Controls.Add(grilleLignes);
 
-            // Actions
-            var btnNouvelle = Ui.CreerBouton("Nouvelle commande", 20, 628, 160, NouvelleCommande);
-            btnModifier = Ui.CreerBouton("Modifier la commande", 190, 628, 160, Modifier);
-            btnFacturer = Ui.CreerBouton("Générer la facture", 450, 628, 160, Facturer);
-            btnVoirFacture = Ui.CreerBouton("Voir la facture", 620, 628, 140, VoirFacture);
-            btnAnnuler = Ui.CreerBouton("Annuler la commande", 770, 628, 160, Annuler);
-            var btnFermer = Ui.CreerBouton("Fermer", 940, 628, 120, (s, e) => Close());
-
-            btnNouvelle.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            btnModifier.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            foreach (var b in new[] { btnFacturer, btnVoirFacture, btnAnnuler, btnFermer })
-                b.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-
-            Controls.AddRange(new Control[] { btnNouvelle, btnModifier, btnFacturer, btnVoirFacture, btnAnnuler, btnFermer });
-
             Load += (s, e) => Rechercher();
+        }
+
+        /// <summary>Seules les actions autorisées pour le rôle sont affichées.</summary>
+        private FlowLayoutPanel ConstruireActions()
+        {
+            var boutons = new List<Button>();
+
+            if (Autorisation.Peut(Permission.CommandesCreer))
+                boutons.Add(Composants.Bouton("Nouvelle commande", NouvelleCommande, 160));
+            if (Autorisation.Peut(Permission.CommandesModifier))
+                boutons.Add(btnModifier = Composants.Bouton("Modifier", Modifier, 100));
+            if (Autorisation.Peut(Permission.CommandesValider))
+            {
+                boutons.Add(btnValider = Composants.Bouton("Valider", Valider, 90));
+                boutons.Add(btnRefuser = Composants.Bouton("Refuser…", Refuser, 100));
+            }
+            if (Autorisation.Peut(Permission.CommandesAnnuler))
+            {
+                btnAnnuler = Composants.Bouton("Annuler la commande…", Annuler, 180);
+                Theme.BoutonDanger(btnAnnuler);
+                boutons.Add(btnAnnuler);
+            }
+            if (Autorisation.Peut(Permission.FacturesGerer))
+                boutons.Add(btnFacturer = Composants.Bouton("Générer la facture", Facturer, 160));
+            if (Autorisation.Peut(Permission.FacturesConsulter))
+                boutons.Add(btnVoirFacture = Composants.Bouton("Voir la facture", VoirFacture, 130));
+
+            boutons.Add(Composants.Bouton("Détail / historique", (s, e) => Detail(), 160));
+            return Composants.BarreActions(boutons.ToArray());
         }
 
         private CommandeResume Selection => grille.CurrentRow?.DataBoundItem as CommandeResume;
@@ -121,41 +131,34 @@ namespace GestionCommande
         {
             try
             {
-                int? numeroSelectionne = Selection?.NumeroCommande;
+                int? numero = Selection?.NumeroCommande;
                 string statut = cmbStatut.SelectedIndex == 0 ? null : StatutCommande.Tous[cmbStatut.SelectedIndex - 1];
+                grille.DataSource = commandeController.GetCommandes(dtpDu.Value, dtpAu.Value, statut);
 
-                List<CommandeResume> liste = commandeController.GetCommandes(dtpDu.Value, dtpAu.Value, statut);
-                grille.DataSource = liste;
-
-                if (numeroSelectionne.HasValue)
-                {
+                if (numero.HasValue)
                     foreach (DataGridViewRow ligne in grille.Rows)
-                    {
-                        if (((CommandeResume)ligne.DataBoundItem).NumeroCommande == numeroSelectionne.Value)
+                        if (((CommandeResume)ligne.DataBoundItem).NumeroCommande == numero.Value)
                         {
                             grille.CurrentCell = ligne.Cells[0];
                             break;
                         }
-                    }
-                }
 
                 AfficherDetail();
             }
-            catch (Exception ex)
-            {
-                Ui.Erreur(this, "Erreur de chargement des commandes", ex);
-            }
+            catch (Exception ex) { Ui.Erreur(this, "Erreur de chargement des commandes", ex); }
         }
 
         private void AfficherDetail()
         {
             CommandeResume c = Selection;
+            bool modifiable = c != null && (c.Statut == StatutCommande.EnAttenteValidation || c.Statut == StatutCommande.Validee) && c.CodeFacture == null;
 
-            // Seule une commande validée (ni facturée, ni annulée) est modifiable.
-            btnModifier.Enabled = c != null && c.Statut == StatutCommande.Validee;
-            btnFacturer.Enabled = c != null && c.Statut == StatutCommande.Validee;
-            btnAnnuler.Enabled = c != null && c.Statut == StatutCommande.Validee;
-            btnVoirFacture.Enabled = c != null && c.CodeFacture != null;
+            if (btnModifier != null) btnModifier.Enabled = modifiable;
+            if (btnAnnuler != null) btnAnnuler.Enabled = modifiable;
+            if (btnValider != null) btnValider.Enabled = c?.Statut == StatutCommande.EnAttenteValidation;
+            if (btnRefuser != null) btnRefuser.Enabled = c?.Statut == StatutCommande.EnAttenteValidation;
+            if (btnFacturer != null) btnFacturer.Enabled = c != null && c.CodeFacture == null && StatutCommande.AvecStockRetire.Contains(c.Statut);
+            if (btnVoirFacture != null) btnVoirFacture.Enabled = c?.CodeFacture != null;
 
             if (c == null)
             {
@@ -168,114 +171,128 @@ namespace GestionCommande
             {
                 Commande detail = commandeController.GetDetail(c.NumeroCommande);
                 grilleLignes.DataSource = detail.LigneCommandes.OrderBy(l => l.CodeArticle).ToList();
-                lblDetail.Text = "Détail de la commande n° " + c.NumeroCommande + " — " + c.Client +
+                lblDetail.Text = "Commande n° " + c.NumeroCommande + " — " + c.Client +
+                                 (c.RemisePourcent > 0 ? " — remise " + c.RemisePourcent.ToString("0.##") + " %" : "") +
                                  " — Total HT : " + Ui.Montant(c.TotalHT);
             }
-            catch (Exception ex)
-            {
-                Ui.Erreur(this, "Erreur de chargement du détail", ex);
-            }
+            catch (Exception ex) { Ui.Erreur(this, "Erreur de chargement du détail", ex); }
         }
 
         private void Grille_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
-            if (e.RowIndex < 0 || !(grille.Rows[e.RowIndex].DataBoundItem is CommandeResume c))
-                return;
+            if (e.RowIndex < 0 || !(grille.Rows[e.RowIndex].DataBoundItem is CommandeResume c)) return;
+            string colonne = grille.Columns[e.ColumnIndex].Name;
 
-            if (c.Statut == StatutCommande.Annulee)
-                e.CellStyle.ForeColor = Color.Gray;
-            else if (c.Statut == StatutCommande.Facturee && grille.Columns[e.ColumnIndex].Name == "LibelleStatut")
-                e.CellStyle.ForeColor = Ui.TexteSucces;
+            if (colonne == "LibelleStatut")
+                e.CellStyle.ForeColor = Theme.CouleurStatut(c.Statut);
+            else if (colonne == "Origine")
+            {
+                e.Value = c.Origine == OrigineCommande.Client ? "Client" : "Commercial";
+                e.FormattingApplied = true;
+            }
+            else if (c.Statut == StatutCommande.Annulee || c.Statut == StatutCommande.Refusee)
+                e.CellStyle.ForeColor = Theme.Neutre;
         }
+
+        // ------------------------------------------------------------------
 
         private void NouvelleCommande(object sender, EventArgs e)
         {
             using (var form = new CommandeForm())
                 form.ShowDialog(this);
-
             Rechercher();
         }
 
-        /// <summary>Modification de l'en-tête et des lignes (commande validée uniquement).</summary>
         private void Modifier(object sender, EventArgs e)
         {
             CommandeResume c = Selection;
-            if (c == null || c.Statut != StatutCommande.Validee)
-                return;
-
+            if (c == null) return;
             using (var form = new ModifierCommandeForm(c.NumeroCommande))
                 form.ShowDialog(this);
-
-            Rechercher(); // rafraîchit la liste (client, total) et le détail
+            Rechercher();
         }
 
-        private void Facturer(object sender, EventArgs e)
+        private void Valider(object sender, EventArgs e)
         {
             CommandeResume c = Selection;
-            if (c == null)
+            if (c == null || !Ui.Confirmer(this, "Valider la commande n° " + c.NumeroCommande + " ?\nLe stock sera vérifié puis retiré."))
                 return;
-
-            if (!Ui.Confirmer(this, "Générer la facture de la commande n° " + c.NumeroCommande + " ?\n" +
-                                    "La commande ne pourra plus être annulée."))
-                return;
-
             try
             {
-                Facture facture = factureController.GenererDepuisCommande(c.NumeroCommande);
-                Rechercher();
-
-                using (var impression = new FactureImpression(facture))
-                    impression.Apercu(this);
+                commandeController.Valider(c.NumeroCommande);
+                Ui.Info(this, "Commande n° " + c.NumeroCommande + " validée.");
             }
-            catch (Exception ex)
-            {
-                Ui.Erreur(this, "Erreur lors de la facturation", ex);
-                Rechercher();
-            }
+            catch (Exception ex) { Ui.Erreur(this, "Validation impossible", ex); }
+            Rechercher();
         }
 
-        private void VoirFacture(object sender, EventArgs e)
+        private void Refuser(object sender, EventArgs e)
         {
             CommandeResume c = Selection;
-            if (c == null)
-                return;
-
+            if (c == null) return;
+            string motif = Composants.DemanderTexte(this, "Refuser la commande n° " + c.NumeroCommande, "Motif du refus (obligatoire) :", true);
+            if (motif == null) return;
             try
             {
-                int? numero = factureController.GetNumeroFactureDeCommande(c.NumeroCommande);
-                if (numero == null)
-                    return;
-
-                using (var impression = new FactureImpression(factureController.GetFacture(numero.Value)))
-                    impression.Apercu(this);
+                commandeController.Refuser(c.NumeroCommande, motif);
+                Ui.Info(this, "Commande n° " + c.NumeroCommande + " refusée.");
             }
-            catch (Exception ex)
-            {
-                Ui.Erreur(this, "Erreur d'affichage de la facture", ex);
-            }
+            catch (Exception ex) { Ui.Erreur(this, "Refus impossible", ex); }
+            Rechercher();
         }
 
         private void Annuler(object sender, EventArgs e)
         {
             CommandeResume c = Selection;
-            if (c == null)
-                return;
-
-            if (!Ui.Confirmer(this, "Annuler la commande n° " + c.NumeroCommande + " ?\n" +
-                                    "Les quantités seront réintégrées au stock."))
-                return;
-
+            if (c == null) return;
+            string motif = Composants.DemanderTexte(this, "Annuler la commande n° " + c.NumeroCommande,
+                "Le stock éventuellement retiré sera réintégré. Motif (facultatif) :", false);
+            if (motif == null) return;
             try
             {
-                commandeController.Annuler(c.NumeroCommande);
-                Ui.Info(this, "Commande annulée, stock réintégré.");
+                commandeController.Annuler(c.NumeroCommande, motif);
+                Ui.Info(this, "Commande annulée.");
             }
-            catch (Exception ex)
-            {
-                Ui.Erreur(this, "Erreur lors de l'annulation", ex);
-            }
-
+            catch (Exception ex) { Ui.Erreur(this, "Annulation impossible", ex); }
             Rechercher();
+        }
+
+        private void Facturer(object sender, EventArgs e)
+        {
+            CommandeResume c = Selection;
+            if (c == null || !Ui.Confirmer(this, "Générer la facture de la commande n° " + c.NumeroCommande +
+                                                 " ?\nLa commande ne pourra plus être modifiée ni annulée."))
+                return;
+            try
+            {
+                Facture facture = factureController.GenererDepuisCommande(c.NumeroCommande);
+                Rechercher();
+                using (var impression = new FactureImpression(facture))
+                    impression.Apercu(this);
+            }
+            catch (Exception ex) { Ui.Erreur(this, "Erreur lors de la facturation", ex); Rechercher(); }
+        }
+
+        private void VoirFacture(object sender, EventArgs e)
+        {
+            CommandeResume c = Selection;
+            if (c == null) return;
+            try
+            {
+                int? numero = factureController.GetNumeroFactureDeCommande(c.NumeroCommande);
+                if (numero == null) return;
+                using (var impression = new FactureImpression(factureController.GetFacture(numero.Value)))
+                    impression.Apercu(this);
+            }
+            catch (Exception ex) { Ui.Erreur(this, "Erreur d'affichage de la facture", ex); }
+        }
+
+        private void Detail()
+        {
+            CommandeResume c = Selection;
+            if (c == null) return;
+            using (var f = new CommandeDetailForm(c.NumeroCommande))
+                f.ShowDialog(this);
         }
     }
 }

@@ -14,10 +14,10 @@ namespace Controllers.Internal
             string v = (valeur ?? "").Trim();
 
             if (v.Length == 0)
-                throw new BusinessException(libelle + " est obligatoire.");
+                throw new DonneeInvalideException(libelle + " est obligatoire.");
 
             if (v.Length > longueurMax)
-                throw new BusinessException(
+                throw new DonneeInvalideException(
                     libelle + " ne doit pas dépasser " + longueurMax + " caractères.");
 
             return v;
@@ -32,7 +32,7 @@ namespace Controllers.Internal
                 return null;
 
             if (v.Length > longueurMax)
-                throw new BusinessException(
+                throw new DonneeInvalideException(
                     libelle + " ne doit pas dépasser " + longueurMax + " caractères.");
 
             return v;
@@ -41,7 +41,7 @@ namespace Controllers.Internal
         internal static void StrictementPositif(int valeur, string libelle)
         {
             if (valeur <= 0)
-                throw new BusinessException(libelle + " doit être supérieur(e) à zéro.");
+                throw new DonneeInvalideException(libelle + " doit être supérieur(e) à zéro.");
         }
     }
 }

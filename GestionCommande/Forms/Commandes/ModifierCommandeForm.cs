@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows.Forms;
 using Controllers;
 using Models;
+using Models.Dto;
 using Views;
 
 namespace GestionCommande
@@ -25,6 +26,7 @@ namespace GestionCommande
         private readonly TextBox txtAdresse = new TextBox();
         private readonly DataGridView grille = Ui.CreerGrille();
         private readonly Label lblTotal = new Label();
+        private readonly NumericUpDown numRemise = new NumericUpDown();
 
         private readonly BindingList<LigneCommande> lignes = new BindingList<LigneCommande>();
 
@@ -57,6 +59,13 @@ namespace GestionCommande
             txtAdresse.SetBounds(160, 108, 555, 25);
             txtAdresse.MaxLength = 250;
             Controls.Add(txtAdresse);
+
+            Controls.Add(Ui.CreerLabel("Remise (%) :", 730, 108));
+            numRemise.SetBounds(820, 108, 60, 25);
+            numRemise.DecimalPlaces = 2;
+            numRemise.Maximum = 100;
+            numRemise.ValueChanged += (s, e) => ActualiserTotal();
+            Controls.Add(numRemise);
 
             // Lignes
             Controls.Add(Ui.CreerBouton("Ajouter un article", 20, 148, 160, AjouterArticle));
@@ -112,9 +121,9 @@ namespace GestionCommande
             {
                 Commande commande = commandeController.GetDetail(numeroCommande);
 
-                if (commande.Statut != StatutCommande.Validee)
+                if (commande.Statut != StatutCommande.Validee && commande.Statut != StatutCommande.EnAttenteValidation)
                 {
-                    MessageBox.Show(this, "Seule une commande validée peut être modifiée.",
+                    MessageBox.Show(this, "Seule une commande en attente ou validée (pas encore en préparation) peut être modifiée.",
                         "Modification impossible", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     Close();
                     return;
@@ -123,6 +132,8 @@ namespace GestionCommande
                 codeClient = commande.CodeClient;
                 txtClient.Text = commande.Client.NomComplet;
                 txtAdresse.Text = commande.AdresseLivraison;
+                numRemise.Value = commande.RemisePourcent;
+                bool stockRetire = commande.Statut == StatutCommande.Validee;
 
                 foreach (LigneCommande l in commande.LigneCommandes.OrderBy(l => l.CodeArticle))
                 {
@@ -134,7 +145,8 @@ namespace GestionCommande
                         Quantite = l.Quantite
                     });
 
-                    quantiteMax[l.CodeArticle] = l.Quantite + (l.Article?.StockActuel ?? 0);
+                    // Une commande validée a déjà retiré sa quantité du stock.
+                    quantiteMax[l.CodeArticle] = (stockRetire ? l.Quantite : 0) + (l.Article?.StockActuel ?? 0);
                 }
 
                 ActualiserTotal();
@@ -268,7 +280,9 @@ namespace GestionCommande
 
         private void ActualiserTotal()
         {
-            lblTotal.Text = "Total HT : " + Ui.Montant(lignes.Sum(l => l.SousTotal));
+            decimal brut = lignes.Sum(l => l.SousTotal);
+            lblTotal.Text = "Total HT : " + Ui.Montant(brut * (1 - numRemise.Value / 100m)) +
+                            (numRemise.Value > 0 ? "  (remise " + numRemise.Value.ToString("0.##") + " %)" : "");
         }
 
         private void Enregistrer(object sender, EventArgs e)
@@ -285,10 +299,13 @@ namespace GestionCommande
 
             try
             {
-                commandeController.ModifierCommande(
-                    numeroCommande, codeClient, txtAdresse.Text, lignes.ToList());
+                ResultatCommande r = commandeController.ModifierCommande(
+                    numeroCommande, codeClient, txtAdresse.Text, lignes.ToList(), numRemise.Value);
 
-                Ui.Info(this, "Commande n° " + numeroCommande + " modifiée. Le stock a été ajusté.");
+                Ui.Info(this, r.ValideeAutomatiquement
+                    ? "Commande n° " + numeroCommande + " modifiée et validée : le stock a été ajusté."
+                    : "Commande n° " + numeroCommande + " modifiée : elle doit être validée manuellement.\n" +
+                      "Raison : " + string.Join(" ; ", r.MotifsValidation));
                 DialogResult = DialogResult.OK;
                 Close();
             }

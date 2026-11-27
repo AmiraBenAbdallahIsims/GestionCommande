@@ -4,6 +4,7 @@ using System.Data.Entity;
 using System.Linq;
 using Controllers.Exceptions;
 using Controllers.Internal;
+using Controllers.Securite;
 using DataAccess;
 using Models;
 
@@ -20,8 +21,11 @@ namespace Controllers
         /// <returns>Le nouveau stock.</returns>
         public int EnregistrerEntree(int codeArticle, int quantite, string motif)
         {
+            Autorisation.Exiger(Permission.StockGerer);
             Verification.StrictementPositif(quantite, "La quantité");
-            string m = Verification.Facultatif(motif, "Le motif", 250);
+            // Les réceptions fournisseur passent par AchatController ; une entrée
+            // manuelle est une correction : motif obligatoire.
+            string m = Verification.Requis(motif, "Le motif", 250);
 
             using (var ctx = ContexteFactory.Creer())
             using (var transaction = ctx.Database.BeginTransaction())
@@ -29,10 +33,10 @@ namespace Controllers
                 int? stockApres = StockOperations.AppliquerVariation(ctx, codeArticle, quantite);
 
                 if (stockApres == null)
-                    throw new BusinessException("Article introuvable.");
+                    throw new EntiteIntrouvableException("Article introuvable.");
 
                 StockOperations.Tracer(ctx, codeArticle, TypeMouvementStock.Entree,
-                    quantite, stockApres.Value, null, m ?? "Entrée en stock");
+                    quantite, stockApres.Value, null, m);
 
                 ctx.Sauvegarder();
                 transaction.Commit();
@@ -44,8 +48,9 @@ namespace Controllers
         /// <returns>Le nouveau stock.</returns>
         public int EnregistrerSortie(int codeArticle, int quantite, string motif)
         {
+            Autorisation.Exiger(Permission.StockGerer);
             Verification.StrictementPositif(quantite, "La quantité");
-            string m = Verification.Facultatif(motif, "Le motif", 250);
+            string m = Verification.Requis(motif, "Le motif", 250);
 
             using (var ctx = ContexteFactory.Creer())
             using (var transaction = ctx.Database.BeginTransaction())
@@ -58,7 +63,7 @@ namespace Controllers
                         .FirstOrDefault(a => a.CodeArticle == codeArticle);
 
                     if (article == null)
-                        throw new BusinessException("Article introuvable.");
+                        throw new EntiteIntrouvableException("Article introuvable.");
 
                     throw new StockInsuffisantException(
                         "Stock insuffisant pour « " + article.Designation + " » : disponible " +
@@ -66,7 +71,7 @@ namespace Controllers
                 }
 
                 StockOperations.Tracer(ctx, codeArticle, TypeMouvementStock.Sortie,
-                    quantite, stockApres.Value, null, m ?? "Sortie de stock");
+                    quantite, stockApres.Value, null, m);
 
                 ctx.Sauvegarder();
                 transaction.Commit();
@@ -80,10 +85,12 @@ namespace Controllers
         /// </summary>
         public void Ajuster(int codeArticle, int stockCompte, string motif)
         {
+            Autorisation.Exiger(Permission.StockGerer);
+
             if (stockCompte < 0)
                 throw new BusinessException("Le stock compté ne peut pas être négatif.");
 
-            string m = Verification.Facultatif(motif, "Le motif", 250);
+            string m = Verification.Requis(motif, "Le motif", 250);
 
             using (var ctx = ContexteFactory.Creer())
             using (var transaction = ctx.Database.BeginTransaction())
@@ -91,7 +98,7 @@ namespace Controllers
                 int? ancienStock = StockOperations.DefinirStock(ctx, codeArticle, stockCompte);
 
                 if (ancienStock == null)
-                    throw new BusinessException("Article introuvable.");
+                    throw new EntiteIntrouvableException("Article introuvable.");
 
                 int ecart = stockCompte - ancienStock.Value;
 
@@ -100,7 +107,7 @@ namespace Controllers
                         "Le stock compté est égal au stock actuel : aucun ajustement nécessaire.");
 
                 StockOperations.Tracer(ctx, codeArticle, TypeMouvementStock.Ajustement,
-                    ecart, stockCompte, null, m ?? "Inventaire");
+                    ecart, stockCompte, null, m);
 
                 ctx.Sauvegarder();
                 transaction.Commit();
@@ -110,6 +117,8 @@ namespace Controllers
         /// <summary>Articles dont le stock est inférieur au seuil minimum.</summary>
         public List<Article> GetArticlesSousSeuil()
         {
+            Autorisation.ExigerUneDe(Permission.StockConsulter, Permission.StatistiquesConsulter);
+
             using (var ctx = ContexteFactory.Creer())
             {
                 return ctx.Articles
@@ -130,6 +139,8 @@ namespace Controllers
         public List<MouvementStock> GetHistorique(
             int? codeArticle, DateTime du, DateTime au, string typeMouvement)
         {
+            Autorisation.Exiger(Permission.StockConsulter);
+
             DateTime debut = du.Date;
             DateTime fin = au.Date.AddDays(1);
 
@@ -137,6 +148,8 @@ namespace Controllers
             {
                 IQueryable<MouvementStock> requete = ctx.MouvementStocks
                     .Include(m => m.Article)
+                    .Include(m => m.Utilisateur)
+                    .Include(m => m.Fournisseur)
                     .AsNoTracking()
                     .Where(m => m.DateMouvement >= debut && m.DateMouvement < fin);
 

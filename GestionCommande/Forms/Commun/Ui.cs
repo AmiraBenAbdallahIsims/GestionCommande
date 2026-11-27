@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
@@ -38,16 +38,13 @@ namespace GestionCommande
         /// </summary>
         public static void Erreur(IWin32Window owner, string contexte, Exception ex)
         {
-            if (ex is BusinessException)
-            {
-                MessageBox.Show(owner, ex.Message, "Opération impossible",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            else
-            {
-                MessageBox.Show(owner, contexte + " :\n" + ex.Message, "Erreur",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            // Point unique d'affichage des erreurs (voir Controllers/Exceptions).
+            if (ex is AccesRefuseException)
+                MessageBox.Show(owner, ex.Message, "Accès refusé", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+            else if (ex is BusinessException) // règle métier : message prévu pour l'utilisateur
+                MessageBox.Show(owner, ex.Message, "Opération impossible", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            else // panne technique (base inaccessible, bug...)
+                MessageBox.Show(owner, contexte + " :\n" + ex.Message, "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         public static void Info(IWin32Window owner, string message)

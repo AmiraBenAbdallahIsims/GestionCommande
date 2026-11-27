@@ -1,10 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modèle EF6 Database First. Généré à partir du schéma SQL Server (tables,
+     colonnes, clés) ; mise à jour possible via le concepteur de Visual Studio. -->
 <edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
-  <!-- EF Runtime content -->
   <edmx:Runtime>
-    <!-- SSDL content -->
     <edmx:StorageModels>
       <Schema Namespace="GestionCommandeModel.Store" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+        <EntityType Name="AchatFournisseur">
+          <Key>
+            <PropertyRef Name="IdAchat" />
+          </Key>
+          <Property Name="IdAchat" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="IdFournisseur" Type="int" Nullable="false" />
+          <Property Name="NumeroBonLivraison" Type="nvarchar" MaxLength="50" Nullable="false" />
+          <Property Name="DateAchat" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="MontantTotal" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="Statut" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="Annule" Type="bit" Nullable="false" />
+          <Property Name="MotifAnnulation" Type="nvarchar" MaxLength="250" />
+          <Property Name="DateAnnulation" Type="datetime2" Precision="7" />
+          <Property Name="CreeParUtilisateurId" Type="int" Nullable="false" />
+        </EntityType>
         <EntityType Name="Article">
           <Key>
             <PropertyRef Name="CodeArticle" />
@@ -16,6 +31,7 @@
           <Property Name="StockActuel" Type="int" Nullable="false" />
           <Property Name="SeuilMinimum" Type="int" Nullable="false" />
           <Property Name="TauxTVA" Type="decimal" Precision="5" Scale="2" Nullable="false" />
+          <Property Name="FournisseurId" Type="int" />
         </EntityType>
         <EntityType Name="Categorie">
           <Key>
@@ -34,6 +50,7 @@
           <Property Name="Adresse" Type="nvarchar" MaxLength="250" Nullable="false" />
           <Property Name="Telephone" Type="nvarchar" MaxLength="20" Nullable="false" />
           <Property Name="Email" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="UtilisateurId" Type="int" />
         </EntityType>
         <EntityType Name="Commande">
           <Key>
@@ -43,7 +60,23 @@
           <Property Name="CodeClient" Type="int" Nullable="false" />
           <Property Name="DateCommande" Type="datetime2" Precision="7" Nullable="false" />
           <Property Name="AdresseLivraison" Type="nvarchar" MaxLength="250" Nullable="false" />
-          <Property Name="Statut" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="Statut" Type="nvarchar" MaxLength="30" Nullable="false" />
+          <Property Name="Origine" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="CreeParUtilisateurId" Type="int" />
+          <Property Name="ValideParUtilisateurId" Type="int" />
+          <Property Name="DateValidation" Type="datetime2" Precision="7" />
+          <Property Name="MotifRefus" Type="nvarchar" MaxLength="250" />
+          <Property Name="RemisePourcent" Type="decimal" Precision="5" Scale="2" Nullable="false" />
+        </EntityType>
+        <EntityType Name="DetailAchat">
+          <Key>
+            <PropertyRef Name="IdDetailAchat" />
+          </Key>
+          <Property Name="IdDetailAchat" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="IdAchat" Type="int" Nullable="false" />
+          <Property Name="CodeArticle" Type="int" Nullable="false" />
+          <Property Name="Quantite" Type="int" Nullable="false" />
+          <Property Name="PrixAchatUnitaire" Type="decimal" Precision="12" Scale="3" Nullable="false" />
         </EntityType>
         <EntityType Name="Facture">
           <Key>
@@ -51,7 +84,7 @@
           </Key>
           <Property Name="NumeroFacture" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
           <Property Name="DateFacture" Type="datetime2" Precision="7" Nullable="false" />
-          <Property Name="CodeFacture" Type="nvarchar" MaxLength="20" StoreGeneratedPattern="Computed" />
+          <Property Name="CodeFacture" Type="nvarchar" MaxLength="14" StoreGeneratedPattern="Computed" />
           <Property Name="NumeroCommande" Type="int" Nullable="false" />
           <Property Name="DateCommande" Type="datetime2" Precision="7" Nullable="false" />
           <Property Name="CodeClient" Type="int" Nullable="false" />
@@ -65,6 +98,45 @@
           <Property Name="TotalTVA" Type="decimal" Precision="12" Scale="3" Nullable="false" />
           <Property Name="TimbreFiscal" Type="decimal" Precision="12" Scale="3" Nullable="false" />
           <Property Name="TotalTTC" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="RemisePourcent" Type="decimal" Precision="5" Scale="2" Nullable="false" />
+          <Property Name="MontantRemise" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="StatutPaiement" Type="nvarchar" MaxLength="20" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Fournisseur">
+          <Key>
+            <PropertyRef Name="IdFournisseur" />
+          </Key>
+          <Property Name="IdFournisseur" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="Nom" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="Email" Type="nvarchar" MaxLength="150" />
+          <Property Name="Telephone" Type="nvarchar" MaxLength="20" />
+          <Property Name="Adresse" Type="nvarchar" MaxLength="250" />
+          <Property Name="Actif" Type="bit" Nullable="false" />
+          <Property Name="DateCreation" Type="datetime2" Precision="7" Nullable="false" />
+        </EntityType>
+        <EntityType Name="HistoriqueLivraison">
+          <Key>
+            <PropertyRef Name="IdHistorique" />
+          </Key>
+          <Property Name="IdHistorique" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="IdLivraison" Type="int" Nullable="false" />
+          <Property Name="AncienStatut" Type="nvarchar" MaxLength="20" />
+          <Property Name="NouveauStatut" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="DateChangement" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="IdUtilisateur" Type="int" Nullable="false" />
+          <Property Name="Commentaire" Type="nvarchar" MaxLength="500" />
+        </EntityType>
+        <EntityType Name="HistoriqueStatutCommande">
+          <Key>
+            <PropertyRef Name="IdHistorique" />
+          </Key>
+          <Property Name="IdHistorique" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="NumeroCommande" Type="int" Nullable="false" />
+          <Property Name="AncienStatut" Type="nvarchar" MaxLength="30" />
+          <Property Name="NouveauStatut" Type="nvarchar" MaxLength="30" Nullable="false" />
+          <Property Name="DateChangement" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="IdUtilisateur" Type="int" />
+          <Property Name="Motif" Type="nvarchar" MaxLength="250" />
         </EntityType>
         <EntityType Name="LigneCommande">
           <Key>
@@ -91,6 +163,21 @@
           <Property Name="MontantTVA" Type="decimal" Precision="12" Scale="3" Nullable="false" />
           <Property Name="MontantTTC" Type="decimal" Precision="12" Scale="3" Nullable="false" />
         </EntityType>
+        <EntityType Name="Livraison">
+          <Key>
+            <PropertyRef Name="IdLivraison" />
+          </Key>
+          <Property Name="IdLivraison" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="NumeroCommande" Type="int" Nullable="false" />
+          <Property Name="IdLivreur" Type="int" Nullable="false" />
+          <Property Name="AdresseLivraison" Type="nvarchar" MaxLength="250" Nullable="false" />
+          <Property Name="DatePlanifiee" Type="date" Nullable="false" />
+          <Property Name="Statut" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="Commentaire" Type="nvarchar" MaxLength="500" />
+          <Property Name="DateLivraison" Type="datetime2" Precision="7" />
+          <Property Name="DateCreation" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="CreeParUtilisateurId" Type="int" Nullable="false" />
+        </EntityType>
         <EntityType Name="MouvementStock">
           <Key>
             <PropertyRef Name="IdMouvement" />
@@ -103,6 +190,74 @@
           <Property Name="StockApres" Type="int" Nullable="false" />
           <Property Name="NumeroCommande" Type="int" />
           <Property Name="Motif" Type="nvarchar" MaxLength="250" />
+          <Property Name="IdUtilisateur" Type="int" />
+          <Property Name="FournisseurId" Type="int" />
+          <Property Name="AchatId" Type="int" />
+        </EntityType>
+        <EntityType Name="Paiement">
+          <Key>
+            <PropertyRef Name="IdPaiement" />
+          </Key>
+          <Property Name="IdPaiement" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="NumeroFacture" Type="int" Nullable="false" />
+          <Property Name="Montant" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="DatePaiement" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="Mode" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="Reference" Type="nvarchar" MaxLength="100" />
+          <Property Name="Annule" Type="bit" Nullable="false" />
+          <Property Name="MotifAnnulation" Type="nvarchar" MaxLength="250" />
+          <Property Name="CreeParUtilisateurId" Type="int" Nullable="false" />
+        </EntityType>
+        <EntityType Name="PaiementFournisseur">
+          <Key>
+            <PropertyRef Name="IdPaiementFournisseur" />
+          </Key>
+          <Property Name="IdPaiementFournisseur" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="IdFournisseur" Type="int" Nullable="false" />
+          <Property Name="IdAchat" Type="int" />
+          <Property Name="Montant" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="DatePaiement" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="Mode" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="Reference" Type="nvarchar" MaxLength="100" />
+          <Property Name="Annule" Type="bit" Nullable="false" />
+          <Property Name="MotifAnnulation" Type="nvarchar" MaxLength="250" />
+          <Property Name="DateAnnulation" Type="datetime2" Precision="7" />
+          <Property Name="CreeParUtilisateurId" Type="int" Nullable="false" />
+        </EntityType>
+        <EntityType Name="ParametreValidation">
+          <Key>
+            <PropertyRef Name="Cle" />
+          </Key>
+          <Property Name="Cle" Type="nvarchar" MaxLength="50" Nullable="false" />
+          <Property Name="Valeur" Type="decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="Description" Type="nvarchar" MaxLength="200" Nullable="false" />
+          <Property Name="DateModification" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="ModifieParUtilisateurId" Type="int" />
+        </EntityType>
+        <EntityType Name="Role">
+          <Key>
+            <PropertyRef Name="CodeRole" />
+          </Key>
+          <Property Name="CodeRole" Type="nvarchar" MaxLength="30" Nullable="false" />
+          <Property Name="Libelle" Type="nvarchar" MaxLength="60" Nullable="false" />
+          <Property Name="Interne" Type="bit" Nullable="false" />
+        </EntityType>
+        <EntityType Name="Utilisateur">
+          <Key>
+            <PropertyRef Name="IdUtilisateur" />
+          </Key>
+          <Property Name="IdUtilisateur" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="Nom" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="Prenom" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="Email" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="MotDePasseHash" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="MotDePasseSel" Type="nvarchar" MaxLength="50" Nullable="false" />
+          <Property Name="Iterations" Type="int" Nullable="false" />
+          <Property Name="CodeRole" Type="nvarchar" MaxLength="30" Nullable="false" />
+          <Property Name="Actif" Type="bit" Nullable="false" />
+          <Property Name="DoitChangerMotDePasse" Type="bit" Nullable="false" />
+          <Property Name="DateCreation" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="DerniereConnexion" Type="datetime2" Precision="7" />
         </EntityType>
         <Association Name="FK_Article_Categorie">
           <End Role="Categorie" Type="Self.Categorie" Multiplicity="1" />
@@ -200,15 +355,302 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_Utilisateur_Role">
+          <End Role="Role" Type="Self.Role" Multiplicity="1" />
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Role">
+              <PropertyRef Name="CodeRole" />
+            </Principal>
+            <Dependent Role="Utilisateur">
+              <PropertyRef Name="CodeRole" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Article_Fournisseur">
+          <End Role="Fournisseur" Type="Self.Fournisseur" Multiplicity="0..1" />
+          <End Role="Article" Type="Self.Article" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Fournisseur">
+              <PropertyRef Name="IdFournisseur" />
+            </Principal>
+            <Dependent Role="Article">
+              <PropertyRef Name="FournisseurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_HistoriqueStatut_Commande">
+          <End Role="Commande" Type="Self.Commande" Multiplicity="1" />
+          <End Role="HistoriqueStatutCommande" Type="Self.HistoriqueStatutCommande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Commande">
+              <PropertyRef Name="NumeroCommande" />
+            </Principal>
+            <Dependent Role="HistoriqueStatutCommande">
+              <PropertyRef Name="NumeroCommande" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_HistoriqueStatut_Utilisateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="0..1" />
+          <End Role="HistoriqueStatutCommande" Type="Self.HistoriqueStatutCommande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="HistoriqueStatutCommande">
+              <PropertyRef Name="IdUtilisateur" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Commande_CreePar">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="0..1" />
+          <End Role="Commande" Type="Self.Commande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="Commande">
+              <PropertyRef Name="CreeParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Commande_ValidePar">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="0..1" />
+          <End Role="Commande" Type="Self.Commande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="Commande">
+              <PropertyRef Name="ValideParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_MouvementStock_Utilisateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="0..1" />
+          <End Role="MouvementStock" Type="Self.MouvementStock" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="MouvementStock">
+              <PropertyRef Name="IdUtilisateur" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_MouvementStock_Fournisseur">
+          <End Role="Fournisseur" Type="Self.Fournisseur" Multiplicity="0..1" />
+          <End Role="MouvementStock" Type="Self.MouvementStock" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Fournisseur">
+              <PropertyRef Name="IdFournisseur" />
+            </Principal>
+            <Dependent Role="MouvementStock">
+              <PropertyRef Name="FournisseurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_MouvementStock_Achat">
+          <End Role="AchatFournisseur" Type="Self.AchatFournisseur" Multiplicity="0..1" />
+          <End Role="MouvementStock" Type="Self.MouvementStock" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="AchatFournisseur">
+              <PropertyRef Name="IdAchat" />
+            </Principal>
+            <Dependent Role="MouvementStock">
+              <PropertyRef Name="AchatId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Achat_Fournisseur">
+          <End Role="Fournisseur" Type="Self.Fournisseur" Multiplicity="1" />
+          <End Role="AchatFournisseur" Type="Self.AchatFournisseur" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Fournisseur">
+              <PropertyRef Name="IdFournisseur" />
+            </Principal>
+            <Dependent Role="AchatFournisseur">
+              <PropertyRef Name="IdFournisseur" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Achat_Utilisateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="AchatFournisseur" Type="Self.AchatFournisseur" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="AchatFournisseur">
+              <PropertyRef Name="CreeParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_DetailAchat_Achat">
+          <End Role="AchatFournisseur" Type="Self.AchatFournisseur" Multiplicity="1" />
+          <End Role="DetailAchat" Type="Self.DetailAchat" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="AchatFournisseur">
+              <PropertyRef Name="IdAchat" />
+            </Principal>
+            <Dependent Role="DetailAchat">
+              <PropertyRef Name="IdAchat" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_DetailAchat_Article">
+          <End Role="Article" Type="Self.Article" Multiplicity="1" />
+          <End Role="DetailAchat" Type="Self.DetailAchat" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Article">
+              <PropertyRef Name="CodeArticle" />
+            </Principal>
+            <Dependent Role="DetailAchat">
+              <PropertyRef Name="CodeArticle" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PaiementF_Fournisseur">
+          <End Role="Fournisseur" Type="Self.Fournisseur" Multiplicity="1" />
+          <End Role="PaiementFournisseur" Type="Self.PaiementFournisseur" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Fournisseur">
+              <PropertyRef Name="IdFournisseur" />
+            </Principal>
+            <Dependent Role="PaiementFournisseur">
+              <PropertyRef Name="IdFournisseur" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PaiementF_Achat">
+          <End Role="AchatFournisseur" Type="Self.AchatFournisseur" Multiplicity="0..1" />
+          <End Role="PaiementFournisseur" Type="Self.PaiementFournisseur" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="AchatFournisseur">
+              <PropertyRef Name="IdAchat" />
+            </Principal>
+            <Dependent Role="PaiementFournisseur">
+              <PropertyRef Name="IdAchat" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PaiementF_Utilisateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="PaiementFournisseur" Type="Self.PaiementFournisseur" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="PaiementFournisseur">
+              <PropertyRef Name="CreeParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Paiement_Facture">
+          <End Role="Facture" Type="Self.Facture" Multiplicity="1" />
+          <End Role="Paiement" Type="Self.Paiement" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Facture">
+              <PropertyRef Name="NumeroFacture" />
+            </Principal>
+            <Dependent Role="Paiement">
+              <PropertyRef Name="NumeroFacture" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Paiement_Utilisateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="Paiement" Type="Self.Paiement" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="Paiement">
+              <PropertyRef Name="CreeParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Livraison_Commande">
+          <End Role="Commande" Type="Self.Commande" Multiplicity="1" />
+          <End Role="Livraison" Type="Self.Livraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Commande">
+              <PropertyRef Name="NumeroCommande" />
+            </Principal>
+            <Dependent Role="Livraison">
+              <PropertyRef Name="NumeroCommande" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Livraison_Livreur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="Livraison" Type="Self.Livraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="Livraison">
+              <PropertyRef Name="IdLivreur" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Livraison_CreePar">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="Livraison" Type="Self.Livraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="Livraison">
+              <PropertyRef Name="CreeParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_HistoriqueLivraison_Livraison">
+          <End Role="Livraison" Type="Self.Livraison" Multiplicity="1" />
+          <End Role="HistoriqueLivraison" Type="Self.HistoriqueLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Livraison">
+              <PropertyRef Name="IdLivraison" />
+            </Principal>
+            <Dependent Role="HistoriqueLivraison">
+              <PropertyRef Name="IdLivraison" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_HistoriqueLivraison_Utilisateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="HistoriqueLivraison" Type="Self.HistoriqueLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="HistoriqueLivraison">
+              <PropertyRef Name="IdUtilisateur" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <EntityContainer Name="GestionCommandeModelStoreContainer">
+          <EntitySet Name="AchatFournisseur" EntityType="Self.AchatFournisseur" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Article" EntityType="Self.Article" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Categorie" EntityType="Self.Categorie" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Client" EntityType="Self.Client" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Commande" EntityType="Self.Commande" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="DetailAchat" EntityType="Self.DetailAchat" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Facture" EntityType="Self.Facture" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Fournisseur" EntityType="Self.Fournisseur" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="HistoriqueLivraison" EntityType="Self.HistoriqueLivraison" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="HistoriqueStatutCommande" EntityType="Self.HistoriqueStatutCommande" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="LigneCommande" EntityType="Self.LigneCommande" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="LigneFacture" EntityType="Self.LigneFacture" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Livraison" EntityType="Self.Livraison" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="MouvementStock" EntityType="Self.MouvementStock" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Paiement" EntityType="Self.Paiement" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="PaiementFournisseur" EntityType="Self.PaiementFournisseur" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="ParametreValidation" EntityType="Self.ParametreValidation" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Role" EntityType="Self.Role" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Utilisateur" EntityType="Self.Utilisateur" Schema="dbo" store:Type="Tables" />
           <AssociationSet Name="FK_Article_Categorie" Association="Self.FK_Article_Categorie">
             <End Role="Categorie" EntitySet="Categorie" />
             <End Role="Article" EntitySet="Article" />
@@ -241,12 +683,123 @@
             <End Role="Commande" EntitySet="Commande" />
             <End Role="MouvementStock" EntitySet="MouvementStock" />
           </AssociationSet>
+          <AssociationSet Name="FK_Utilisateur_Role" Association="Self.FK_Utilisateur_Role">
+            <End Role="Role" EntitySet="Role" />
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Article_Fournisseur" Association="Self.FK_Article_Fournisseur">
+            <End Role="Fournisseur" EntitySet="Fournisseur" />
+            <End Role="Article" EntitySet="Article" />
+          </AssociationSet>
+          <AssociationSet Name="FK_HistoriqueStatut_Commande" Association="Self.FK_HistoriqueStatut_Commande">
+            <End Role="Commande" EntitySet="Commande" />
+            <End Role="HistoriqueStatutCommande" EntitySet="HistoriqueStatutCommande" />
+          </AssociationSet>
+          <AssociationSet Name="FK_HistoriqueStatut_Utilisateur" Association="Self.FK_HistoriqueStatut_Utilisateur">
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+            <End Role="HistoriqueStatutCommande" EntitySet="HistoriqueStatutCommande" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Commande_CreePar" Association="Self.FK_Commande_CreePar">
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+            <End Role="Commande" EntitySet="Commande" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Commande_ValidePar" Association="Self.FK_Commande_ValidePar">
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+            <End Role="Commande" EntitySet="Commande" />
+          </AssociationSet>
+          <AssociationSet Name="FK_MouvementStock_Utilisateur" Association="Self.FK_MouvementStock_Utilisateur">
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+            <End Role="MouvementStock" EntitySet="MouvementStock" />
+          </AssociationSet>
+          <AssociationSet Name="FK_MouvementStock_Fournisseur" Association="Self.FK_MouvementStock_Fournisseur">
+            <End Role="Fournisseur" EntitySet="Fournisseur" />
+            <End Role="MouvementStock" EntitySet="MouvementStock" />
+          </AssociationSet>
+          <AssociationSet Name="FK_MouvementStock_Achat" Association="Self.FK_MouvementStock_Achat">
+            <End Role="AchatFournisseur" EntitySet="AchatFournisseur" />
+            <End Role="MouvementStock" EntitySet="MouvementStock" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Achat_Fournisseur" Association="Self.FK_Achat_Fournisseur">
+            <End Role="Fournisseur" EntitySet="Fournisseur" />
+            <End Role="AchatFournisseur" EntitySet="AchatFournisseur" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Achat_Utilisateur" Association="Self.FK_Achat_Utilisateur">
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+            <End Role="AchatFournisseur" EntitySet="AchatFournisseur" />
+          </AssociationSet>
+          <AssociationSet Name="FK_DetailAchat_Achat" Association="Self.FK_DetailAchat_Achat">
+            <End Role="AchatFournisseur" EntitySet="AchatFournisseur" />
+            <End Role="DetailAchat" EntitySet="DetailAchat" />
+          </AssociationSet>
+          <AssociationSet Name="FK_DetailAchat_Article" Association="Self.FK_DetailAchat_Article">
+            <End Role="Article" EntitySet="Article" />
+            <End Role="DetailAchat" EntitySet="DetailAchat" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PaiementF_Fournisseur" Association="Self.FK_PaiementF_Fournisseur">
+            <End Role="Fournisseur" EntitySet="Fournisseur" />
+            <End Role="PaiementFournisseur" EntitySet="PaiementFournisseur" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PaiementF_Achat" Association="Self.FK_PaiementF_Achat">
+            <End Role="AchatFournisseur" EntitySet="AchatFournisseur" />
+            <End Role="PaiementFournisseur" EntitySet="PaiementFournisseur" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PaiementF_Utilisateur" Association="Self.FK_PaiementF_Utilisateur">
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+            <End Role="PaiementFournisseur" EntitySet="PaiementFournisseur" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Paiement_Facture" Association="Self.FK_Paiement_Facture">
+            <End Role="Facture" EntitySet="Facture" />
+            <End Role="Paiement" EntitySet="Paiement" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Paiement_Utilisateur" Association="Self.FK_Paiement_Utilisateur">
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+            <End Role="Paiement" EntitySet="Paiement" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Livraison_Commande" Association="Self.FK_Livraison_Commande">
+            <End Role="Commande" EntitySet="Commande" />
+            <End Role="Livraison" EntitySet="Livraison" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Livraison_Livreur" Association="Self.FK_Livraison_Livreur">
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+            <End Role="Livraison" EntitySet="Livraison" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Livraison_CreePar" Association="Self.FK_Livraison_CreePar">
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+            <End Role="Livraison" EntitySet="Livraison" />
+          </AssociationSet>
+          <AssociationSet Name="FK_HistoriqueLivraison_Livraison" Association="Self.FK_HistoriqueLivraison_Livraison">
+            <End Role="Livraison" EntitySet="Livraison" />
+            <End Role="HistoriqueLivraison" EntitySet="HistoriqueLivraison" />
+          </AssociationSet>
+          <AssociationSet Name="FK_HistoriqueLivraison_Utilisateur" Association="Self.FK_HistoriqueLivraison_Utilisateur">
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+            <End Role="HistoriqueLivraison" EntitySet="HistoriqueLivraison" />
+          </AssociationSet>
         </EntityContainer>
       </Schema>
     </edmx:StorageModels>
-    <!-- CSDL content -->
     <edmx:ConceptualModels>
       <Schema Namespace="GestionCommandeModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
+        <EntityType Name="AchatFournisseur">
+          <Key>
+            <PropertyRef Name="IdAchat" />
+          </Key>
+          <Property Name="IdAchat" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="IdFournisseur" Type="Int32" Nullable="false" />
+          <Property Name="NumeroBonLivraison" Type="String" MaxLength="50" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="DateAchat" Type="DateTime" Precision="7" Nullable="false" />
+          <Property Name="MontantTotal" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="Statut" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" DefaultValue="NON_PAYE" />
+          <Property Name="Annule" Type="Boolean" Nullable="false" DefaultValue="false" />
+          <Property Name="MotifAnnulation" Type="String" MaxLength="250" FixedLength="false" Unicode="true" />
+          <Property Name="DateAnnulation" Type="DateTime" Precision="7" />
+          <Property Name="CreeParUtilisateurId" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="MouvementStocks" Relationship="Self.FK_MouvementStock_Achat" FromRole="AchatFournisseur" ToRole="MouvementStock" />
+          <NavigationProperty Name="Fournisseur" Relationship="Self.FK_Achat_Fournisseur" FromRole="AchatFournisseur" ToRole="Fournisseur" />
+          <NavigationProperty Name="CreePar" Relationship="Self.FK_Achat_Utilisateur" FromRole="AchatFournisseur" ToRole="Utilisateur" />
+          <NavigationProperty Name="DetailAchats" Relationship="Self.FK_DetailAchat_Achat" FromRole="AchatFournisseur" ToRole="DetailAchat" />
+          <NavigationProperty Name="PaiementFournisseurs" Relationship="Self.FK_PaiementF_Achat" FromRole="AchatFournisseur" ToRole="PaiementFournisseur" />
+        </EntityType>
         <EntityType Name="Article">
           <Key>
             <PropertyRef Name="CodeArticle" />
@@ -258,9 +811,12 @@
           <Property Name="StockActuel" Type="Int32" Nullable="false" DefaultValue="0" />
           <Property Name="SeuilMinimum" Type="Int32" Nullable="false" DefaultValue="0" />
           <Property Name="TauxTVA" Type="Decimal" Precision="5" Scale="2" Nullable="false" DefaultValue="19" />
+          <Property Name="FournisseurId" Type="Int32" />
           <NavigationProperty Name="Categorie" Relationship="Self.FK_Article_Categorie" FromRole="Article" ToRole="Categorie" />
           <NavigationProperty Name="LigneCommandes" Relationship="Self.FK_LigneCommande_Article" FromRole="Article" ToRole="LigneCommande" />
           <NavigationProperty Name="MouvementStocks" Relationship="Self.FK_MouvementStock_Article" FromRole="Article" ToRole="MouvementStock" />
+          <NavigationProperty Name="Fournisseur" Relationship="Self.FK_Article_Fournisseur" FromRole="Article" ToRole="Fournisseur" />
+          <NavigationProperty Name="DetailAchats" Relationship="Self.FK_DetailAchat_Article" FromRole="Article" ToRole="DetailAchat" />
         </EntityType>
         <EntityType Name="Categorie">
           <Key>
@@ -280,6 +836,7 @@
           <Property Name="Adresse" Type="String" MaxLength="250" FixedLength="false" Unicode="true" Nullable="false" />
           <Property Name="Telephone" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
           <Property Name="Email" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="UtilisateurId" Type="Int32" />
           <NavigationProperty Name="Commandes" Relationship="Self.FK_Commande_Client" FromRole="Client" ToRole="Commande" />
         </EntityType>
         <EntityType Name="Commande">
@@ -288,23 +845,45 @@
           </Key>
           <Property Name="NumeroCommande" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
           <Property Name="CodeClient" Type="Int32" Nullable="false" />
-          <Property Name="DateCommande" Type="DateTime" Nullable="false" Precision="7" />
+          <Property Name="DateCommande" Type="DateTime" Precision="7" Nullable="false" />
           <Property Name="AdresseLivraison" Type="String" MaxLength="250" FixedLength="false" Unicode="true" Nullable="false" />
-          <Property Name="Statut" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" DefaultValue="Validee" />
+          <Property Name="Statut" Type="String" MaxLength="30" FixedLength="false" Unicode="true" Nullable="false" DefaultValue="EN_ATTENTE_VALIDATION" />
+          <Property Name="Origine" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" DefaultValue="COMMERCIAL" />
+          <Property Name="CreeParUtilisateurId" Type="Int32" />
+          <Property Name="ValideParUtilisateurId" Type="Int32" />
+          <Property Name="DateValidation" Type="DateTime" Precision="7" />
+          <Property Name="MotifRefus" Type="String" MaxLength="250" FixedLength="false" Unicode="true" />
+          <Property Name="RemisePourcent" Type="Decimal" Precision="5" Scale="2" Nullable="false" DefaultValue="0" />
           <NavigationProperty Name="Client" Relationship="Self.FK_Commande_Client" FromRole="Commande" ToRole="Client" />
           <NavigationProperty Name="Factures" Relationship="Self.FK_Facture_Commande" FromRole="Commande" ToRole="Facture" />
           <NavigationProperty Name="LigneCommandes" Relationship="Self.FK_LigneCommande_Commande" FromRole="Commande" ToRole="LigneCommande" />
           <NavigationProperty Name="MouvementStocks" Relationship="Self.FK_MouvementStock_Commande" FromRole="Commande" ToRole="MouvementStock" />
+          <NavigationProperty Name="HistoriqueStatutCommandes" Relationship="Self.FK_HistoriqueStatut_Commande" FromRole="Commande" ToRole="HistoriqueStatutCommande" />
+          <NavigationProperty Name="CreePar" Relationship="Self.FK_Commande_CreePar" FromRole="Commande" ToRole="Utilisateur" />
+          <NavigationProperty Name="ValidePar" Relationship="Self.FK_Commande_ValidePar" FromRole="Commande" ToRole="Utilisateur" />
+          <NavigationProperty Name="Livraisons" Relationship="Self.FK_Livraison_Commande" FromRole="Commande" ToRole="Livraison" />
+        </EntityType>
+        <EntityType Name="DetailAchat">
+          <Key>
+            <PropertyRef Name="IdDetailAchat" />
+          </Key>
+          <Property Name="IdDetailAchat" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="IdAchat" Type="Int32" Nullable="false" />
+          <Property Name="CodeArticle" Type="Int32" Nullable="false" />
+          <Property Name="Quantite" Type="Int32" Nullable="false" />
+          <Property Name="PrixAchatUnitaire" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <NavigationProperty Name="AchatFournisseur" Relationship="Self.FK_DetailAchat_Achat" FromRole="DetailAchat" ToRole="AchatFournisseur" />
+          <NavigationProperty Name="Article" Relationship="Self.FK_DetailAchat_Article" FromRole="DetailAchat" ToRole="Article" />
         </EntityType>
         <EntityType Name="Facture">
           <Key>
             <PropertyRef Name="NumeroFacture" />
           </Key>
           <Property Name="NumeroFacture" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
-          <Property Name="DateFacture" Type="DateTime" Nullable="false" Precision="7" />
-          <Property Name="CodeFacture" Type="String" MaxLength="20" FixedLength="false" Unicode="true" annotation:StoreGeneratedPattern="Computed" />
+          <Property Name="DateFacture" Type="DateTime" Precision="7" Nullable="false" />
+          <Property Name="CodeFacture" Type="String" MaxLength="14" FixedLength="false" Unicode="true" annotation:StoreGeneratedPattern="Computed" />
           <Property Name="NumeroCommande" Type="Int32" Nullable="false" />
-          <Property Name="DateCommande" Type="DateTime" Nullable="false" Precision="7" />
+          <Property Name="DateCommande" Type="DateTime" Precision="7" Nullable="false" />
           <Property Name="CodeClient" Type="Int32" Nullable="false" />
           <Property Name="NomClient" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
           <Property Name="PrenomClient" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
@@ -316,8 +895,56 @@
           <Property Name="TotalTVA" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
           <Property Name="TimbreFiscal" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
           <Property Name="TotalTTC" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="RemisePourcent" Type="Decimal" Precision="5" Scale="2" Nullable="false" DefaultValue="0" />
+          <Property Name="MontantRemise" Type="Decimal" Precision="12" Scale="3" Nullable="false" DefaultValue="0" />
+          <Property Name="StatutPaiement" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" DefaultValue="NON_PAYEE" />
           <NavigationProperty Name="Commande" Relationship="Self.FK_Facture_Commande" FromRole="Facture" ToRole="Commande" />
           <NavigationProperty Name="LigneFactures" Relationship="Self.FK_LigneFacture_Facture" FromRole="Facture" ToRole="LigneFacture" />
+          <NavigationProperty Name="Paiements" Relationship="Self.FK_Paiement_Facture" FromRole="Facture" ToRole="Paiement" />
+        </EntityType>
+        <EntityType Name="Fournisseur">
+          <Key>
+            <PropertyRef Name="IdFournisseur" />
+          </Key>
+          <Property Name="IdFournisseur" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="Nom" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Email" Type="String" MaxLength="150" FixedLength="false" Unicode="true" />
+          <Property Name="Telephone" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="Adresse" Type="String" MaxLength="250" FixedLength="false" Unicode="true" />
+          <Property Name="Actif" Type="Boolean" Nullable="false" DefaultValue="true" />
+          <Property Name="DateCreation" Type="DateTime" Precision="7" Nullable="false" />
+          <NavigationProperty Name="Articles" Relationship="Self.FK_Article_Fournisseur" FromRole="Fournisseur" ToRole="Article" />
+          <NavigationProperty Name="MouvementStocks" Relationship="Self.FK_MouvementStock_Fournisseur" FromRole="Fournisseur" ToRole="MouvementStock" />
+          <NavigationProperty Name="AchatFournisseurs" Relationship="Self.FK_Achat_Fournisseur" FromRole="Fournisseur" ToRole="AchatFournisseur" />
+          <NavigationProperty Name="PaiementFournisseurs" Relationship="Self.FK_PaiementF_Fournisseur" FromRole="Fournisseur" ToRole="PaiementFournisseur" />
+        </EntityType>
+        <EntityType Name="HistoriqueLivraison">
+          <Key>
+            <PropertyRef Name="IdHistorique" />
+          </Key>
+          <Property Name="IdHistorique" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="IdLivraison" Type="Int32" Nullable="false" />
+          <Property Name="AncienStatut" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="NouveauStatut" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="DateChangement" Type="DateTime" Precision="7" Nullable="false" />
+          <Property Name="IdUtilisateur" Type="Int32" Nullable="false" />
+          <Property Name="Commentaire" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="Livraison" Relationship="Self.FK_HistoriqueLivraison_Livraison" FromRole="HistoriqueLivraison" ToRole="Livraison" />
+          <NavigationProperty Name="Utilisateur" Relationship="Self.FK_HistoriqueLivraison_Utilisateur" FromRole="HistoriqueLivraison" ToRole="Utilisateur" />
+        </EntityType>
+        <EntityType Name="HistoriqueStatutCommande">
+          <Key>
+            <PropertyRef Name="IdHistorique" />
+          </Key>
+          <Property Name="IdHistorique" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="NumeroCommande" Type="Int32" Nullable="false" />
+          <Property Name="AncienStatut" Type="String" MaxLength="30" FixedLength="false" Unicode="true" />
+          <Property Name="NouveauStatut" Type="String" MaxLength="30" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="DateChangement" Type="DateTime" Precision="7" Nullable="false" />
+          <Property Name="IdUtilisateur" Type="Int32" />
+          <Property Name="Motif" Type="String" MaxLength="250" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="Commande" Relationship="Self.FK_HistoriqueStatut_Commande" FromRole="HistoriqueStatutCommande" ToRole="Commande" />
+          <NavigationProperty Name="Utilisateur" Relationship="Self.FK_HistoriqueStatut_Utilisateur" FromRole="HistoriqueStatutCommande" ToRole="Utilisateur" />
         </EntityType>
         <EntityType Name="LigneCommande">
           <Key>
@@ -347,20 +974,117 @@
           <Property Name="MontantTTC" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
           <NavigationProperty Name="Facture" Relationship="Self.FK_LigneFacture_Facture" FromRole="LigneFacture" ToRole="Facture" />
         </EntityType>
+        <EntityType Name="Livraison">
+          <Key>
+            <PropertyRef Name="IdLivraison" />
+          </Key>
+          <Property Name="IdLivraison" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="NumeroCommande" Type="Int32" Nullable="false" />
+          <Property Name="IdLivreur" Type="Int32" Nullable="false" />
+          <Property Name="AdresseLivraison" Type="String" MaxLength="250" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="DatePlanifiee" Type="DateTime" Precision="0" Nullable="false" />
+          <Property Name="Statut" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" DefaultValue="PLANIFIEE" />
+          <Property Name="Commentaire" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="DateLivraison" Type="DateTime" Precision="7" />
+          <Property Name="DateCreation" Type="DateTime" Precision="7" Nullable="false" />
+          <Property Name="CreeParUtilisateurId" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="Commande" Relationship="Self.FK_Livraison_Commande" FromRole="Livraison" ToRole="Commande" />
+          <NavigationProperty Name="Livreur" Relationship="Self.FK_Livraison_Livreur" FromRole="Livraison" ToRole="Utilisateur" />
+          <NavigationProperty Name="CreePar" Relationship="Self.FK_Livraison_CreePar" FromRole="Livraison" ToRole="Utilisateur" />
+          <NavigationProperty Name="HistoriqueLivraisons" Relationship="Self.FK_HistoriqueLivraison_Livraison" FromRole="Livraison" ToRole="HistoriqueLivraison" />
+        </EntityType>
         <EntityType Name="MouvementStock">
           <Key>
             <PropertyRef Name="IdMouvement" />
           </Key>
           <Property Name="IdMouvement" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
           <Property Name="CodeArticle" Type="Int32" Nullable="false" />
-          <Property Name="DateMouvement" Type="DateTime" Nullable="false" Precision="7" />
+          <Property Name="DateMouvement" Type="DateTime" Precision="7" Nullable="false" />
           <Property Name="TypeMouvement" Type="String" MaxLength="10" FixedLength="false" Unicode="true" Nullable="false" />
           <Property Name="Quantite" Type="Int32" Nullable="false" />
           <Property Name="StockApres" Type="Int32" Nullable="false" />
           <Property Name="NumeroCommande" Type="Int32" />
           <Property Name="Motif" Type="String" MaxLength="250" FixedLength="false" Unicode="true" />
+          <Property Name="IdUtilisateur" Type="Int32" />
+          <Property Name="FournisseurId" Type="Int32" />
+          <Property Name="AchatId" Type="Int32" />
           <NavigationProperty Name="Article" Relationship="Self.FK_MouvementStock_Article" FromRole="MouvementStock" ToRole="Article" />
           <NavigationProperty Name="Commande" Relationship="Self.FK_MouvementStock_Commande" FromRole="MouvementStock" ToRole="Commande" />
+          <NavigationProperty Name="Utilisateur" Relationship="Self.FK_MouvementStock_Utilisateur" FromRole="MouvementStock" ToRole="Utilisateur" />
+          <NavigationProperty Name="Fournisseur" Relationship="Self.FK_MouvementStock_Fournisseur" FromRole="MouvementStock" ToRole="Fournisseur" />
+          <NavigationProperty Name="AchatFournisseur" Relationship="Self.FK_MouvementStock_Achat" FromRole="MouvementStock" ToRole="AchatFournisseur" />
+        </EntityType>
+        <EntityType Name="Paiement">
+          <Key>
+            <PropertyRef Name="IdPaiement" />
+          </Key>
+          <Property Name="IdPaiement" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="NumeroFacture" Type="Int32" Nullable="false" />
+          <Property Name="Montant" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="DatePaiement" Type="DateTime" Precision="7" Nullable="false" />
+          <Property Name="Mode" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Reference" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="Annule" Type="Boolean" Nullable="false" DefaultValue="false" />
+          <Property Name="MotifAnnulation" Type="String" MaxLength="250" FixedLength="false" Unicode="true" />
+          <Property Name="CreeParUtilisateurId" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="Facture" Relationship="Self.FK_Paiement_Facture" FromRole="Paiement" ToRole="Facture" />
+          <NavigationProperty Name="CreePar" Relationship="Self.FK_Paiement_Utilisateur" FromRole="Paiement" ToRole="Utilisateur" />
+        </EntityType>
+        <EntityType Name="PaiementFournisseur">
+          <Key>
+            <PropertyRef Name="IdPaiementFournisseur" />
+          </Key>
+          <Property Name="IdPaiementFournisseur" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="IdFournisseur" Type="Int32" Nullable="false" />
+          <Property Name="IdAchat" Type="Int32" />
+          <Property Name="Montant" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="DatePaiement" Type="DateTime" Precision="7" Nullable="false" />
+          <Property Name="Mode" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Reference" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="Annule" Type="Boolean" Nullable="false" DefaultValue="false" />
+          <Property Name="MotifAnnulation" Type="String" MaxLength="250" FixedLength="false" Unicode="true" />
+          <Property Name="DateAnnulation" Type="DateTime" Precision="7" />
+          <Property Name="CreeParUtilisateurId" Type="Int32" Nullable="false" />
+          <NavigationProperty Name="Fournisseur" Relationship="Self.FK_PaiementF_Fournisseur" FromRole="PaiementFournisseur" ToRole="Fournisseur" />
+          <NavigationProperty Name="AchatFournisseur" Relationship="Self.FK_PaiementF_Achat" FromRole="PaiementFournisseur" ToRole="AchatFournisseur" />
+          <NavigationProperty Name="CreePar" Relationship="Self.FK_PaiementF_Utilisateur" FromRole="PaiementFournisseur" ToRole="Utilisateur" />
+        </EntityType>
+        <EntityType Name="ParametreValidation">
+          <Key>
+            <PropertyRef Name="Cle" />
+          </Key>
+          <Property Name="Cle" Type="String" MaxLength="50" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Valeur" Type="Decimal" Precision="12" Scale="3" Nullable="false" />
+          <Property Name="Description" Type="String" MaxLength="200" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="DateModification" Type="DateTime" Precision="7" Nullable="false" />
+          <Property Name="ModifieParUtilisateurId" Type="Int32" />
+        </EntityType>
+        <EntityType Name="Role">
+          <Key>
+            <PropertyRef Name="CodeRole" />
+          </Key>
+          <Property Name="CodeRole" Type="String" MaxLength="30" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Libelle" Type="String" MaxLength="60" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Interne" Type="Boolean" Nullable="false" DefaultValue="true" />
+          <NavigationProperty Name="Utilisateurs" Relationship="Self.FK_Utilisateur_Role" FromRole="Role" ToRole="Utilisateur" />
+        </EntityType>
+        <EntityType Name="Utilisateur">
+          <Key>
+            <PropertyRef Name="IdUtilisateur" />
+          </Key>
+          <Property Name="IdUtilisateur" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="Nom" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Prenom" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Email" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="MotDePasseHash" Type="String" MaxLength="100" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="MotDePasseSel" Type="String" MaxLength="50" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Iterations" Type="Int32" Nullable="false" />
+          <Property Name="CodeRole" Type="String" MaxLength="30" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Actif" Type="Boolean" Nullable="false" DefaultValue="true" />
+          <Property Name="DoitChangerMotDePasse" Type="Boolean" Nullable="false" DefaultValue="false" />
+          <Property Name="DateCreation" Type="DateTime" Precision="7" Nullable="false" />
+          <Property Name="DerniereConnexion" Type="DateTime" Precision="7" />
+          <NavigationProperty Name="Role" Relationship="Self.FK_Utilisateur_Role" FromRole="Utilisateur" ToRole="Role" />
         </EntityType>
         <Association Name="FK_Article_Categorie">
           <End Role="Categorie" Type="Self.Categorie" Multiplicity="1" />
@@ -458,15 +1182,302 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_Utilisateur_Role">
+          <End Role="Role" Type="Self.Role" Multiplicity="1" />
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Role">
+              <PropertyRef Name="CodeRole" />
+            </Principal>
+            <Dependent Role="Utilisateur">
+              <PropertyRef Name="CodeRole" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Article_Fournisseur">
+          <End Role="Fournisseur" Type="Self.Fournisseur" Multiplicity="0..1" />
+          <End Role="Article" Type="Self.Article" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Fournisseur">
+              <PropertyRef Name="IdFournisseur" />
+            </Principal>
+            <Dependent Role="Article">
+              <PropertyRef Name="FournisseurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_HistoriqueStatut_Commande">
+          <End Role="Commande" Type="Self.Commande" Multiplicity="1" />
+          <End Role="HistoriqueStatutCommande" Type="Self.HistoriqueStatutCommande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Commande">
+              <PropertyRef Name="NumeroCommande" />
+            </Principal>
+            <Dependent Role="HistoriqueStatutCommande">
+              <PropertyRef Name="NumeroCommande" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_HistoriqueStatut_Utilisateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="0..1" />
+          <End Role="HistoriqueStatutCommande" Type="Self.HistoriqueStatutCommande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="HistoriqueStatutCommande">
+              <PropertyRef Name="IdUtilisateur" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Commande_CreePar">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="0..1" />
+          <End Role="Commande" Type="Self.Commande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="Commande">
+              <PropertyRef Name="CreeParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Commande_ValidePar">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="0..1" />
+          <End Role="Commande" Type="Self.Commande" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="Commande">
+              <PropertyRef Name="ValideParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_MouvementStock_Utilisateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="0..1" />
+          <End Role="MouvementStock" Type="Self.MouvementStock" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="MouvementStock">
+              <PropertyRef Name="IdUtilisateur" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_MouvementStock_Fournisseur">
+          <End Role="Fournisseur" Type="Self.Fournisseur" Multiplicity="0..1" />
+          <End Role="MouvementStock" Type="Self.MouvementStock" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Fournisseur">
+              <PropertyRef Name="IdFournisseur" />
+            </Principal>
+            <Dependent Role="MouvementStock">
+              <PropertyRef Name="FournisseurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_MouvementStock_Achat">
+          <End Role="AchatFournisseur" Type="Self.AchatFournisseur" Multiplicity="0..1" />
+          <End Role="MouvementStock" Type="Self.MouvementStock" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="AchatFournisseur">
+              <PropertyRef Name="IdAchat" />
+            </Principal>
+            <Dependent Role="MouvementStock">
+              <PropertyRef Name="AchatId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Achat_Fournisseur">
+          <End Role="Fournisseur" Type="Self.Fournisseur" Multiplicity="1" />
+          <End Role="AchatFournisseur" Type="Self.AchatFournisseur" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Fournisseur">
+              <PropertyRef Name="IdFournisseur" />
+            </Principal>
+            <Dependent Role="AchatFournisseur">
+              <PropertyRef Name="IdFournisseur" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Achat_Utilisateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="AchatFournisseur" Type="Self.AchatFournisseur" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="AchatFournisseur">
+              <PropertyRef Name="CreeParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_DetailAchat_Achat">
+          <End Role="AchatFournisseur" Type="Self.AchatFournisseur" Multiplicity="1" />
+          <End Role="DetailAchat" Type="Self.DetailAchat" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="AchatFournisseur">
+              <PropertyRef Name="IdAchat" />
+            </Principal>
+            <Dependent Role="DetailAchat">
+              <PropertyRef Name="IdAchat" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_DetailAchat_Article">
+          <End Role="Article" Type="Self.Article" Multiplicity="1" />
+          <End Role="DetailAchat" Type="Self.DetailAchat" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Article">
+              <PropertyRef Name="CodeArticle" />
+            </Principal>
+            <Dependent Role="DetailAchat">
+              <PropertyRef Name="CodeArticle" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PaiementF_Fournisseur">
+          <End Role="Fournisseur" Type="Self.Fournisseur" Multiplicity="1" />
+          <End Role="PaiementFournisseur" Type="Self.PaiementFournisseur" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Fournisseur">
+              <PropertyRef Name="IdFournisseur" />
+            </Principal>
+            <Dependent Role="PaiementFournisseur">
+              <PropertyRef Name="IdFournisseur" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PaiementF_Achat">
+          <End Role="AchatFournisseur" Type="Self.AchatFournisseur" Multiplicity="0..1" />
+          <End Role="PaiementFournisseur" Type="Self.PaiementFournisseur" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="AchatFournisseur">
+              <PropertyRef Name="IdAchat" />
+            </Principal>
+            <Dependent Role="PaiementFournisseur">
+              <PropertyRef Name="IdAchat" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_PaiementF_Utilisateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="PaiementFournisseur" Type="Self.PaiementFournisseur" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="PaiementFournisseur">
+              <PropertyRef Name="CreeParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Paiement_Facture">
+          <End Role="Facture" Type="Self.Facture" Multiplicity="1" />
+          <End Role="Paiement" Type="Self.Paiement" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Facture">
+              <PropertyRef Name="NumeroFacture" />
+            </Principal>
+            <Dependent Role="Paiement">
+              <PropertyRef Name="NumeroFacture" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Paiement_Utilisateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="Paiement" Type="Self.Paiement" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="Paiement">
+              <PropertyRef Name="CreeParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Livraison_Commande">
+          <End Role="Commande" Type="Self.Commande" Multiplicity="1" />
+          <End Role="Livraison" Type="Self.Livraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Commande">
+              <PropertyRef Name="NumeroCommande" />
+            </Principal>
+            <Dependent Role="Livraison">
+              <PropertyRef Name="NumeroCommande" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Livraison_Livreur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="Livraison" Type="Self.Livraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="Livraison">
+              <PropertyRef Name="IdLivreur" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_Livraison_CreePar">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="Livraison" Type="Self.Livraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="Livraison">
+              <PropertyRef Name="CreeParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_HistoriqueLivraison_Livraison">
+          <End Role="Livraison" Type="Self.Livraison" Multiplicity="1" />
+          <End Role="HistoriqueLivraison" Type="Self.HistoriqueLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Livraison">
+              <PropertyRef Name="IdLivraison" />
+            </Principal>
+            <Dependent Role="HistoriqueLivraison">
+              <PropertyRef Name="IdLivraison" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_HistoriqueLivraison_Utilisateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="HistoriqueLivraison" Type="Self.HistoriqueLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="HistoriqueLivraison">
+              <PropertyRef Name="IdUtilisateur" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <EntityContainer Name="GestionCommandeEntities" annotation:LazyLoadingEnabled="false">
+          <EntitySet Name="AchatFournisseurs" EntityType="Self.AchatFournisseur" />
           <EntitySet Name="Articles" EntityType="Self.Article" />
           <EntitySet Name="Categories" EntityType="Self.Categorie" />
           <EntitySet Name="Clients" EntityType="Self.Client" />
           <EntitySet Name="Commandes" EntityType="Self.Commande" />
+          <EntitySet Name="DetailAchats" EntityType="Self.DetailAchat" />
           <EntitySet Name="Factures" EntityType="Self.Facture" />
+          <EntitySet Name="Fournisseurs" EntityType="Self.Fournisseur" />
+          <EntitySet Name="HistoriqueLivraisons" EntityType="Self.HistoriqueLivraison" />
+          <EntitySet Name="HistoriqueStatutCommandes" EntityType="Self.HistoriqueStatutCommande" />
           <EntitySet Name="LigneCommandes" EntityType="Self.LigneCommande" />
           <EntitySet Name="LigneFactures" EntityType="Self.LigneFacture" />
+          <EntitySet Name="Livraisons" EntityType="Self.Livraison" />
           <EntitySet Name="MouvementStocks" EntityType="Self.MouvementStock" />
+          <EntitySet Name="Paiements" EntityType="Self.Paiement" />
+          <EntitySet Name="PaiementFournisseurs" EntityType="Self.PaiementFournisseur" />
+          <EntitySet Name="ParametreValidations" EntityType="Self.ParametreValidation" />
+          <EntitySet Name="Roles" EntityType="Self.Role" />
+          <EntitySet Name="Utilisateurs" EntityType="Self.Utilisateur" />
           <AssociationSet Name="FK_Article_Categorie" Association="Self.FK_Article_Categorie">
             <End Role="Categorie" EntitySet="Categories" />
             <End Role="Article" EntitySet="Articles" />
@@ -499,13 +1510,120 @@
             <End Role="Commande" EntitySet="Commandes" />
             <End Role="MouvementStock" EntitySet="MouvementStocks" />
           </AssociationSet>
+          <AssociationSet Name="FK_Utilisateur_Role" Association="Self.FK_Utilisateur_Role">
+            <End Role="Role" EntitySet="Roles" />
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Article_Fournisseur" Association="Self.FK_Article_Fournisseur">
+            <End Role="Fournisseur" EntitySet="Fournisseurs" />
+            <End Role="Article" EntitySet="Articles" />
+          </AssociationSet>
+          <AssociationSet Name="FK_HistoriqueStatut_Commande" Association="Self.FK_HistoriqueStatut_Commande">
+            <End Role="Commande" EntitySet="Commandes" />
+            <End Role="HistoriqueStatutCommande" EntitySet="HistoriqueStatutCommandes" />
+          </AssociationSet>
+          <AssociationSet Name="FK_HistoriqueStatut_Utilisateur" Association="Self.FK_HistoriqueStatut_Utilisateur">
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+            <End Role="HistoriqueStatutCommande" EntitySet="HistoriqueStatutCommandes" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Commande_CreePar" Association="Self.FK_Commande_CreePar">
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+            <End Role="Commande" EntitySet="Commandes" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Commande_ValidePar" Association="Self.FK_Commande_ValidePar">
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+            <End Role="Commande" EntitySet="Commandes" />
+          </AssociationSet>
+          <AssociationSet Name="FK_MouvementStock_Utilisateur" Association="Self.FK_MouvementStock_Utilisateur">
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+            <End Role="MouvementStock" EntitySet="MouvementStocks" />
+          </AssociationSet>
+          <AssociationSet Name="FK_MouvementStock_Fournisseur" Association="Self.FK_MouvementStock_Fournisseur">
+            <End Role="Fournisseur" EntitySet="Fournisseurs" />
+            <End Role="MouvementStock" EntitySet="MouvementStocks" />
+          </AssociationSet>
+          <AssociationSet Name="FK_MouvementStock_Achat" Association="Self.FK_MouvementStock_Achat">
+            <End Role="AchatFournisseur" EntitySet="AchatFournisseurs" />
+            <End Role="MouvementStock" EntitySet="MouvementStocks" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Achat_Fournisseur" Association="Self.FK_Achat_Fournisseur">
+            <End Role="Fournisseur" EntitySet="Fournisseurs" />
+            <End Role="AchatFournisseur" EntitySet="AchatFournisseurs" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Achat_Utilisateur" Association="Self.FK_Achat_Utilisateur">
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+            <End Role="AchatFournisseur" EntitySet="AchatFournisseurs" />
+          </AssociationSet>
+          <AssociationSet Name="FK_DetailAchat_Achat" Association="Self.FK_DetailAchat_Achat">
+            <End Role="AchatFournisseur" EntitySet="AchatFournisseurs" />
+            <End Role="DetailAchat" EntitySet="DetailAchats" />
+          </AssociationSet>
+          <AssociationSet Name="FK_DetailAchat_Article" Association="Self.FK_DetailAchat_Article">
+            <End Role="Article" EntitySet="Articles" />
+            <End Role="DetailAchat" EntitySet="DetailAchats" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PaiementF_Fournisseur" Association="Self.FK_PaiementF_Fournisseur">
+            <End Role="Fournisseur" EntitySet="Fournisseurs" />
+            <End Role="PaiementFournisseur" EntitySet="PaiementFournisseurs" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PaiementF_Achat" Association="Self.FK_PaiementF_Achat">
+            <End Role="AchatFournisseur" EntitySet="AchatFournisseurs" />
+            <End Role="PaiementFournisseur" EntitySet="PaiementFournisseurs" />
+          </AssociationSet>
+          <AssociationSet Name="FK_PaiementF_Utilisateur" Association="Self.FK_PaiementF_Utilisateur">
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+            <End Role="PaiementFournisseur" EntitySet="PaiementFournisseurs" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Paiement_Facture" Association="Self.FK_Paiement_Facture">
+            <End Role="Facture" EntitySet="Factures" />
+            <End Role="Paiement" EntitySet="Paiements" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Paiement_Utilisateur" Association="Self.FK_Paiement_Utilisateur">
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+            <End Role="Paiement" EntitySet="Paiements" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Livraison_Commande" Association="Self.FK_Livraison_Commande">
+            <End Role="Commande" EntitySet="Commandes" />
+            <End Role="Livraison" EntitySet="Livraisons" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Livraison_Livreur" Association="Self.FK_Livraison_Livreur">
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+            <End Role="Livraison" EntitySet="Livraisons" />
+          </AssociationSet>
+          <AssociationSet Name="FK_Livraison_CreePar" Association="Self.FK_Livraison_CreePar">
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+            <End Role="Livraison" EntitySet="Livraisons" />
+          </AssociationSet>
+          <AssociationSet Name="FK_HistoriqueLivraison_Livraison" Association="Self.FK_HistoriqueLivraison_Livraison">
+            <End Role="Livraison" EntitySet="Livraisons" />
+            <End Role="HistoriqueLivraison" EntitySet="HistoriqueLivraisons" />
+          </AssociationSet>
+          <AssociationSet Name="FK_HistoriqueLivraison_Utilisateur" Association="Self.FK_HistoriqueLivraison_Utilisateur">
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+            <End Role="HistoriqueLivraison" EntitySet="HistoriqueLivraisons" />
+          </AssociationSet>
         </EntityContainer>
       </Schema>
     </edmx:ConceptualModels>
-    <!-- C-S mapping content -->
     <edmx:Mappings>
       <Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
         <EntityContainerMapping StorageEntityContainer="GestionCommandeModelStoreContainer" CdmEntityContainer="GestionCommandeEntities">
+          <EntitySetMapping Name="AchatFournisseurs">
+            <EntityTypeMapping TypeName="GestionCommandeModel.AchatFournisseur">
+              <MappingFragment StoreEntitySet="AchatFournisseur">
+                <ScalarProperty Name="IdAchat" ColumnName="IdAchat" />
+                <ScalarProperty Name="IdFournisseur" ColumnName="IdFournisseur" />
+                <ScalarProperty Name="NumeroBonLivraison" ColumnName="NumeroBonLivraison" />
+                <ScalarProperty Name="DateAchat" ColumnName="DateAchat" />
+                <ScalarProperty Name="MontantTotal" ColumnName="MontantTotal" />
+                <ScalarProperty Name="Statut" ColumnName="Statut" />
+                <ScalarProperty Name="Annule" ColumnName="Annule" />
+                <ScalarProperty Name="MotifAnnulation" ColumnName="MotifAnnulation" />
+                <ScalarProperty Name="DateAnnulation" ColumnName="DateAnnulation" />
+                <ScalarProperty Name="CreeParUtilisateurId" ColumnName="CreeParUtilisateurId" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
           <EntitySetMapping Name="Articles">
             <EntityTypeMapping TypeName="GestionCommandeModel.Article">
               <MappingFragment StoreEntitySet="Article">
@@ -516,6 +1634,7 @@
                 <ScalarProperty Name="StockActuel" ColumnName="StockActuel" />
                 <ScalarProperty Name="SeuilMinimum" ColumnName="SeuilMinimum" />
                 <ScalarProperty Name="TauxTVA" ColumnName="TauxTVA" />
+                <ScalarProperty Name="FournisseurId" ColumnName="FournisseurId" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>
@@ -536,6 +1655,7 @@
                 <ScalarProperty Name="Adresse" ColumnName="Adresse" />
                 <ScalarProperty Name="Telephone" ColumnName="Telephone" />
                 <ScalarProperty Name="Email" ColumnName="Email" />
+                <ScalarProperty Name="UtilisateurId" ColumnName="UtilisateurId" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>
@@ -547,6 +1667,23 @@
                 <ScalarProperty Name="DateCommande" ColumnName="DateCommande" />
                 <ScalarProperty Name="AdresseLivraison" ColumnName="AdresseLivraison" />
                 <ScalarProperty Name="Statut" ColumnName="Statut" />
+                <ScalarProperty Name="Origine" ColumnName="Origine" />
+                <ScalarProperty Name="CreeParUtilisateurId" ColumnName="CreeParUtilisateurId" />
+                <ScalarProperty Name="ValideParUtilisateurId" ColumnName="ValideParUtilisateurId" />
+                <ScalarProperty Name="DateValidation" ColumnName="DateValidation" />
+                <ScalarProperty Name="MotifRefus" ColumnName="MotifRefus" />
+                <ScalarProperty Name="RemisePourcent" ColumnName="RemisePourcent" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="DetailAchats">
+            <EntityTypeMapping TypeName="GestionCommandeModel.DetailAchat">
+              <MappingFragment StoreEntitySet="DetailAchat">
+                <ScalarProperty Name="IdDetailAchat" ColumnName="IdDetailAchat" />
+                <ScalarProperty Name="IdAchat" ColumnName="IdAchat" />
+                <ScalarProperty Name="CodeArticle" ColumnName="CodeArticle" />
+                <ScalarProperty Name="Quantite" ColumnName="Quantite" />
+                <ScalarProperty Name="PrixAchatUnitaire" ColumnName="PrixAchatUnitaire" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>
@@ -569,6 +1706,48 @@
                 <ScalarProperty Name="TotalTVA" ColumnName="TotalTVA" />
                 <ScalarProperty Name="TimbreFiscal" ColumnName="TimbreFiscal" />
                 <ScalarProperty Name="TotalTTC" ColumnName="TotalTTC" />
+                <ScalarProperty Name="RemisePourcent" ColumnName="RemisePourcent" />
+                <ScalarProperty Name="MontantRemise" ColumnName="MontantRemise" />
+                <ScalarProperty Name="StatutPaiement" ColumnName="StatutPaiement" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Fournisseurs">
+            <EntityTypeMapping TypeName="GestionCommandeModel.Fournisseur">
+              <MappingFragment StoreEntitySet="Fournisseur">
+                <ScalarProperty Name="IdFournisseur" ColumnName="IdFournisseur" />
+                <ScalarProperty Name="Nom" ColumnName="Nom" />
+                <ScalarProperty Name="Email" ColumnName="Email" />
+                <ScalarProperty Name="Telephone" ColumnName="Telephone" />
+                <ScalarProperty Name="Adresse" ColumnName="Adresse" />
+                <ScalarProperty Name="Actif" ColumnName="Actif" />
+                <ScalarProperty Name="DateCreation" ColumnName="DateCreation" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="HistoriqueLivraisons">
+            <EntityTypeMapping TypeName="GestionCommandeModel.HistoriqueLivraison">
+              <MappingFragment StoreEntitySet="HistoriqueLivraison">
+                <ScalarProperty Name="IdHistorique" ColumnName="IdHistorique" />
+                <ScalarProperty Name="IdLivraison" ColumnName="IdLivraison" />
+                <ScalarProperty Name="AncienStatut" ColumnName="AncienStatut" />
+                <ScalarProperty Name="NouveauStatut" ColumnName="NouveauStatut" />
+                <ScalarProperty Name="DateChangement" ColumnName="DateChangement" />
+                <ScalarProperty Name="IdUtilisateur" ColumnName="IdUtilisateur" />
+                <ScalarProperty Name="Commentaire" ColumnName="Commentaire" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="HistoriqueStatutCommandes">
+            <EntityTypeMapping TypeName="GestionCommandeModel.HistoriqueStatutCommande">
+              <MappingFragment StoreEntitySet="HistoriqueStatutCommande">
+                <ScalarProperty Name="IdHistorique" ColumnName="IdHistorique" />
+                <ScalarProperty Name="NumeroCommande" ColumnName="NumeroCommande" />
+                <ScalarProperty Name="AncienStatut" ColumnName="AncienStatut" />
+                <ScalarProperty Name="NouveauStatut" ColumnName="NouveauStatut" />
+                <ScalarProperty Name="DateChangement" ColumnName="DateChangement" />
+                <ScalarProperty Name="IdUtilisateur" ColumnName="IdUtilisateur" />
+                <ScalarProperty Name="Motif" ColumnName="Motif" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>
@@ -598,6 +1777,22 @@
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>
+          <EntitySetMapping Name="Livraisons">
+            <EntityTypeMapping TypeName="GestionCommandeModel.Livraison">
+              <MappingFragment StoreEntitySet="Livraison">
+                <ScalarProperty Name="IdLivraison" ColumnName="IdLivraison" />
+                <ScalarProperty Name="NumeroCommande" ColumnName="NumeroCommande" />
+                <ScalarProperty Name="IdLivreur" ColumnName="IdLivreur" />
+                <ScalarProperty Name="AdresseLivraison" ColumnName="AdresseLivraison" />
+                <ScalarProperty Name="DatePlanifiee" ColumnName="DatePlanifiee" />
+                <ScalarProperty Name="Statut" ColumnName="Statut" />
+                <ScalarProperty Name="Commentaire" ColumnName="Commentaire" />
+                <ScalarProperty Name="DateLivraison" ColumnName="DateLivraison" />
+                <ScalarProperty Name="DateCreation" ColumnName="DateCreation" />
+                <ScalarProperty Name="CreeParUtilisateurId" ColumnName="CreeParUtilisateurId" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
           <EntitySetMapping Name="MouvementStocks">
             <EntityTypeMapping TypeName="GestionCommandeModel.MouvementStock">
               <MappingFragment StoreEntitySet="MouvementStock">
@@ -609,6 +1804,79 @@
                 <ScalarProperty Name="StockApres" ColumnName="StockApres" />
                 <ScalarProperty Name="NumeroCommande" ColumnName="NumeroCommande" />
                 <ScalarProperty Name="Motif" ColumnName="Motif" />
+                <ScalarProperty Name="IdUtilisateur" ColumnName="IdUtilisateur" />
+                <ScalarProperty Name="FournisseurId" ColumnName="FournisseurId" />
+                <ScalarProperty Name="AchatId" ColumnName="AchatId" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Paiements">
+            <EntityTypeMapping TypeName="GestionCommandeModel.Paiement">
+              <MappingFragment StoreEntitySet="Paiement">
+                <ScalarProperty Name="IdPaiement" ColumnName="IdPaiement" />
+                <ScalarProperty Name="NumeroFacture" ColumnName="NumeroFacture" />
+                <ScalarProperty Name="Montant" ColumnName="Montant" />
+                <ScalarProperty Name="DatePaiement" ColumnName="DatePaiement" />
+                <ScalarProperty Name="Mode" ColumnName="Mode" />
+                <ScalarProperty Name="Reference" ColumnName="Reference" />
+                <ScalarProperty Name="Annule" ColumnName="Annule" />
+                <ScalarProperty Name="MotifAnnulation" ColumnName="MotifAnnulation" />
+                <ScalarProperty Name="CreeParUtilisateurId" ColumnName="CreeParUtilisateurId" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="PaiementFournisseurs">
+            <EntityTypeMapping TypeName="GestionCommandeModel.PaiementFournisseur">
+              <MappingFragment StoreEntitySet="PaiementFournisseur">
+                <ScalarProperty Name="IdPaiementFournisseur" ColumnName="IdPaiementFournisseur" />
+                <ScalarProperty Name="IdFournisseur" ColumnName="IdFournisseur" />
+                <ScalarProperty Name="IdAchat" ColumnName="IdAchat" />
+                <ScalarProperty Name="Montant" ColumnName="Montant" />
+                <ScalarProperty Name="DatePaiement" ColumnName="DatePaiement" />
+                <ScalarProperty Name="Mode" ColumnName="Mode" />
+                <ScalarProperty Name="Reference" ColumnName="Reference" />
+                <ScalarProperty Name="Annule" ColumnName="Annule" />
+                <ScalarProperty Name="MotifAnnulation" ColumnName="MotifAnnulation" />
+                <ScalarProperty Name="DateAnnulation" ColumnName="DateAnnulation" />
+                <ScalarProperty Name="CreeParUtilisateurId" ColumnName="CreeParUtilisateurId" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="ParametreValidations">
+            <EntityTypeMapping TypeName="GestionCommandeModel.ParametreValidation">
+              <MappingFragment StoreEntitySet="ParametreValidation">
+                <ScalarProperty Name="Cle" ColumnName="Cle" />
+                <ScalarProperty Name="Valeur" ColumnName="Valeur" />
+                <ScalarProperty Name="Description" ColumnName="Description" />
+                <ScalarProperty Name="DateModification" ColumnName="DateModification" />
+                <ScalarProperty Name="ModifieParUtilisateurId" ColumnName="ModifieParUtilisateurId" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Roles">
+            <EntityTypeMapping TypeName="GestionCommandeModel.Role">
+              <MappingFragment StoreEntitySet="Role">
+                <ScalarProperty Name="CodeRole" ColumnName="CodeRole" />
+                <ScalarProperty Name="Libelle" ColumnName="Libelle" />
+                <ScalarProperty Name="Interne" ColumnName="Interne" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Utilisateurs">
+            <EntityTypeMapping TypeName="GestionCommandeModel.Utilisateur">
+              <MappingFragment StoreEntitySet="Utilisateur">
+                <ScalarProperty Name="IdUtilisateur" ColumnName="IdUtilisateur" />
+                <ScalarProperty Name="Nom" ColumnName="Nom" />
+                <ScalarProperty Name="Prenom" ColumnName="Prenom" />
+                <ScalarProperty Name="Email" ColumnName="Email" />
+                <ScalarProperty Name="MotDePasseHash" ColumnName="MotDePasseHash" />
+                <ScalarProperty Name="MotDePasseSel" ColumnName="MotDePasseSel" />
+                <ScalarProperty Name="Iterations" ColumnName="Iterations" />
+                <ScalarProperty Name="CodeRole" ColumnName="CodeRole" />
+                <ScalarProperty Name="Actif" ColumnName="Actif" />
+                <ScalarProperty Name="DoitChangerMotDePasse" ColumnName="DoitChangerMotDePasse" />
+                <ScalarProperty Name="DateCreation" ColumnName="DateCreation" />
+                <ScalarProperty Name="DerniereConnexion" ColumnName="DerniereConnexion" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>
@@ -616,7 +1884,6 @@
       </Mapping>
     </edmx:Mappings>
   </edmx:Runtime>
-  <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
   <Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
     <Connection>
       <DesignerInfoPropertySet>
@@ -632,7 +1899,6 @@
         <DesignerProperty Name="CodeGenerationStrategy" Value="None" />
       </DesignerInfoPropertySet>
     </Options>
-    <!-- Diagram content (shape and connector positions) -->
     <Diagrams></Diagrams>
   </Designer>
 </edmx:Edmx>

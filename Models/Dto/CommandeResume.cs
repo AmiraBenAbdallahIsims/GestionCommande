@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Models.Dto
 {
@@ -15,8 +16,30 @@ namespace Models.Dto
         public string AdresseLivraison { get; set; }
         public string Statut { get; set; }
         public string LibelleStatut => StatutCommande.Libelle(Statut);
+        public string Origine { get; set; }
+        public int? CreeParUtilisateurId { get; set; }
+        public string CreePar { get; set; }
+        public string CreeParRole { get; set; }
+        public decimal RemisePourcent { get; set; }
         public int NombreArticles { get; set; }
+
+        /// <summary>Total HT après remise.</summary>
         public decimal TotalHT { get; set; }
+
         public string CodeFacture { get; set; }
+        public string StatutLivraison { get; set; }
+        public string LibelleLivraison => StatutLivraison == null ? "" : Models.StatutLivraison.Libelle(StatutLivraison);
+    }
+
+    /// <summary>Résultat de la création (ou modification) d'une commande.</summary>
+    public class ResultatCommande
+    {
+        public int NumeroCommande { get; set; }
+        public string Statut { get; set; }
+
+        /// <summary>Raisons du passage en validation manuelle (vide si validation automatique).</summary>
+        public List<string> MotifsValidation { get; set; } = new List<string>();
+
+        public bool ValideeAutomatiquement => Statut == StatutCommande.Validee;
     }
 }

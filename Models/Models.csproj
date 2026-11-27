@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -77,11 +77,47 @@
     <Compile Include="MouvementStock.cs">
       <DependentUpon>GestionCommandeModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="AchatFournisseur.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="DetailAchat.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Fournisseur.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="HistoriqueLivraison.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="HistoriqueStatutCommande.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Livraison.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Paiement.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="PaiementFournisseur.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="ParametreValidation.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Role.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Utilisateur.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
   </ItemGroup>
   <!-- Code écrit à la main -->
   <ItemGroup>
-    <Compile Include="Class1.cs" />
     <Compile Include="Dto\CommandeResume.cs" />
+    <Compile Include="Dto\FactureResume.cs" />
+    <Compile Include="Dto\Fournisseurs.cs" />
+    <Compile Include="Dto\Livraisons.cs" />
+    <Compile Include="Dto\UtilisateurResume.cs" />
     <Compile Include="Dto\Statistiques.cs" />
     <Compile Include="Partials\Article.Partial.cs" />
     <Compile Include="Partials\Client.Partial.cs" />

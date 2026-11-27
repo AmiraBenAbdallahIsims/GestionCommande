@@ -51,10 +51,25 @@
   <ItemGroup>
     <Compile Include="ArticleController.cs" />
     <Compile Include="CategorieController.cs" />
-    <Compile Include="Class1.cs" />
     <Compile Include="ClientController.cs" />
     <Compile Include="CommandeController.cs" />
+    <Compile Include="AchatController.cs" />
+    <Compile Include="AuthController.cs" />
+    <Compile Include="FournisseurController.cs" />
+    <Compile Include="LivraisonController.cs" />
+    <Compile Include="ParametreController.cs" />
+    <Compile Include="Securite\Autorisation.cs" />
+    <Compile Include="Securite\MotDePasse.cs" />
+    <Compile Include="Securite\Session.cs" />
+    <Compile Include="UtilisateurController.cs" />
+    <Compile Include="Workflow\WorkflowCommande.cs" />
+    <Compile Include="Exceptions\AccesRefuseException.cs" />
     <Compile Include="Exceptions\BusinessException.cs" />
+    <Compile Include="Exceptions\DonneeInvalideException.cs" />
+    <Compile Include="Exceptions\DoublonException.cs" />
+    <Compile Include="Exceptions\EntiteIntrouvableException.cs" />
+    <Compile Include="Exceptions\StockInsuffisantException.cs" />
+    <Compile Include="Exceptions\TransitionInvalideException.cs" />
     <Compile Include="FactureController.cs" />
     <Compile Include="Internal\ContexteExtensions.cs" />
     <Compile Include="Internal\StockOperations.cs" />

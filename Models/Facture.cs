@@ -22,7 +22,15 @@ public partial class Facture
     public Facture()
     {
 
+        this.RemisePourcent = 0m;
+
+        this.MontantRemise = 0m;
+
+        this.StatutPaiement = "NON_PAYEE";
+
         this.LigneFactures = new HashSet<LigneFacture>();
+
+        this.Paiements = new HashSet<Paiement>();
 
     }
 
@@ -59,6 +67,12 @@ public partial class Facture
 
     public decimal TotalTTC { get; set; }
 
+    public decimal RemisePourcent { get; set; }
+
+    public decimal MontantRemise { get; set; }
+
+    public string StatutPaiement { get; set; }
+
 
 
     [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
@@ -68,6 +82,11 @@ public partial class Facture
 
     [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
     public virtual ICollection<LigneFacture> LigneFactures { get; set; }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual ICollection<Paiement> Paiements { get; set; }
 
 }
 

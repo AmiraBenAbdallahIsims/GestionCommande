@@ -48,17 +48,22 @@ namespace Controllers.Internal
             return resultat.Count == 0 ? (int?)null : resultat[0];
         }
 
-        /// <summary>Ajoute une ligne d'historique (enregistrée au prochain SaveChanges).</summary>
-        internal static void Tracer(
+        /// <summary>
+        /// Ajoute une ligne d'historique (enregistrée au prochain SaveChanges).
+        /// L'utilisateur connecté est enregistré automatiquement.
+        /// </summary>
+        internal static MouvementStock Tracer(
             GestionCommandeEntities ctx,
             int codeArticle,
             string typeMouvement,
             int quantite,
             int stockApres,
             int? numeroCommande,
-            string motif)
+            string motif,
+            int? fournisseurId = null,
+            int? achatId = null)
         {
-            ctx.MouvementStocks.Add(new MouvementStock
+            var mouvement = new MouvementStock
             {
                 CodeArticle = codeArticle,
                 DateMouvement = DateTime.Now,
@@ -66,8 +71,35 @@ namespace Controllers.Internal
                 Quantite = quantite,
                 StockApres = stockApres,
                 NumeroCommande = numeroCommande,
-                Motif = motif
-            });
+                Motif = motif,
+                IdUtilisateur = Securite.Session.IdUtilisateur,
+                FournisseurId = fournisseurId,
+                AchatId = achatId
+            };
+
+            ctx.MouvementStocks.Add(mouvement);
+            return mouvement;
+        }
+
+        /// <summary>
+        /// Retire (quantite &gt; 0) ou réintègre (quantite &lt; 0) le stock d'un article
+        /// pour une commande, et trace le mouvement.
+        /// </summary>
+        /// <returns>Faux si le stock est insuffisant (rien n'est modifié pour cet article).</returns>
+        internal static bool MouvementCommande(
+            GestionCommandeEntities ctx, int codeArticle, int quantite, int numeroCommande, string motif)
+        {
+            if (quantite == 0)
+                return true;
+
+            int? stockApres = AppliquerVariation(ctx, codeArticle, -quantite);
+            if (stockApres == null)
+                return false;
+
+            Tracer(ctx, codeArticle,
+                quantite > 0 ? TypeMouvementStock.Sortie : TypeMouvementStock.Entree,
+                Math.Abs(quantite), stockApres.Value, numeroCommande, motif);
+            return true;
         }
     }
 }

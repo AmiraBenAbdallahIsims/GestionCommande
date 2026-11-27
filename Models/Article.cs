@@ -32,6 +32,8 @@ public partial class Article
 
         this.MouvementStocks = new HashSet<MouvementStock>();
 
+        this.DetailAchats = new HashSet<DetailAchat>();
+
     }
 
 
@@ -49,6 +51,8 @@ public partial class Article
 
     public decimal TauxTVA { get; set; }
 
+    public Nullable<int> FournisseurId { get; set; }
+
 
 
     [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
@@ -63,6 +67,14 @@ public partial class Article
 
     [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
     public virtual ICollection<MouvementStock> MouvementStocks { get; set; }
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual Fournisseur Fournisseur { get; set; }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual ICollection<DetailAchat> DetailAchats { get; set; }
 
 }
 

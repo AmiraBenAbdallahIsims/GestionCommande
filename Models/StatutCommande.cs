@@ -1,31 +1,145 @@
 namespace Models
 {
     /// <summary>
-    /// Valeurs possibles de Commande.Statut
-    /// (identiques à la contrainte CK_Commande_Statut en base).
+    /// Statuts d'une commande (identiques à la contrainte CK_Commande_Statut).
+    /// Les transitions autorisées sont centralisées dans Controllers.Workflow.WorkflowCommande.
     /// </summary>
     public static class StatutCommande
     {
-        /// <summary>Commande enregistrée : stock déjà décrémenté.</summary>
-        public const string Validee = "Validee";
+        public const string EnAttenteValidation = "EN_ATTENTE_VALIDATION";
 
-        /// <summary>Une facture a été générée pour la commande.</summary>
-        public const string Facturee = "Facturee";
+        /// <summary>Commande validée : le stock a été retiré.</summary>
+        public const string Validee = "VALIDEE";
 
-        /// <summary>Commande annulée : le stock a été réintégré.</summary>
-        public const string Annulee = "Annulee";
+        public const string Refusee = "REFUSEE";
+        public const string EnPreparation = "EN_PREPARATION";
+        public const string Prete = "PRETE";
+        public const string EnCoursLivraison = "EN_COURS_LIVRAISON";
+        public const string Livree = "LIVREE";
 
-        public static readonly string[] Tous = { Validee, Facturee, Annulee };
+        /// <summary>Commande annulée : le stock éventuellement retiré a été réintégré.</summary>
+        public const string Annulee = "ANNULEE";
 
-        /// <summary>Libellé lisible pour l'affichage.</summary>
+        public static readonly string[] Tous =
+        {
+            EnAttenteValidation, Validee, Refusee, EnPreparation, Prete, EnCoursLivraison, Livree, Annulee
+        };
+
+        /// <summary>Statuts pour lesquels le stock de la commande est retiré.</summary>
+        public static readonly string[] AvecStockRetire =
+        {
+            Validee, EnPreparation, Prete, EnCoursLivraison, Livree
+        };
+
         public static string Libelle(string statut)
         {
             switch (statut)
             {
+                case EnAttenteValidation: return "En attente de validation";
                 case Validee: return "Validée";
-                case Facturee: return "Facturée";
+                case Refusee: return "Refusée";
+                case EnPreparation: return "En préparation";
+                case Prete: return "Prête";
+                case EnCoursLivraison: return "En cours de livraison";
+                case Livree: return "Livrée";
                 case Annulee: return "Annulée";
                 default: return statut;
+            }
+        }
+    }
+
+    /// <summary>Provenance d'une commande (CK_Commande_Origine).</summary>
+    public static class OrigineCommande
+    {
+        public const string Commercial = "COMMERCIAL";
+        public const string Client = "CLIENT";
+    }
+
+    /// <summary>Statuts d'une livraison (CK_Livraison_Statut).</summary>
+    public static class StatutLivraison
+    {
+        public const string Planifiee = "PLANIFIEE";
+        public const string EnCours = "EN_COURS";
+        public const string Livree = "LIVREE";
+        public const string Echec = "ECHEC";
+        public const string Retournee = "RETOURNEE";
+
+        public static readonly string[] Tous = { Planifiee, EnCours, Livree, Echec, Retournee };
+
+        public static string Libelle(string statut)
+        {
+            switch (statut)
+            {
+                case Planifiee: return "Planifiée";
+                case EnCours: return "En cours";
+                case Livree: return "Livrée";
+                case Echec: return "Échec";
+                case Retournee: return "Retournée";
+                default: return statut;
+            }
+        }
+    }
+
+    /// <summary>Statut de paiement d'une facture client (CK_Facture_StatutPaiement).</summary>
+    public static class StatutPaiementFacture
+    {
+        public const string NonPayee = "NON_PAYEE";
+        public const string PartiellementPayee = "PARTIELLEMENT_PAYEE";
+        public const string Payee = "PAYEE";
+
+        public static string Libelle(string statut)
+        {
+            switch (statut)
+            {
+                case NonPayee: return "Non payée";
+                case PartiellementPayee: return "Partiellement payée";
+                case Payee: return "Payée";
+                default: return statut;
+            }
+        }
+    }
+
+    /// <summary>Statut de paiement d'un achat fournisseur (CK_Achat_Statut).</summary>
+    public static class StatutPaiementAchat
+    {
+        public const string NonPaye = "NON_PAYE";
+        public const string PartiellementPaye = "PARTIELLEMENT_PAYE";
+        public const string Paye = "PAYE";
+
+        public static string Libelle(string statut)
+        {
+            switch (statut)
+            {
+                case NonPaye: return "Non payé";
+                case PartiellementPaye: return "Partiellement payé";
+                case Paye: return "Payé";
+                default: return statut;
+            }
+        }
+    }
+
+    /// <summary>Modes de règlement (CK_Paiement_Mode, CK_PaiementF_Mode).</summary>
+    public static class ModePaiement
+    {
+        public const string Especes = "ESPECES";
+        public const string Virement = "VIREMENT";
+        public const string Cheque = "CHEQUE";
+
+        /// <summary>Carte : paiements clients uniquement.</summary>
+        public const string Carte = "CARTE";
+
+        public static readonly string[] Clients = { Especes, Virement, Cheque, Carte };
+        public static readonly string[] Fournisseurs = { Especes, Virement, Cheque };
+
+        public static string Libelle(string mode)
+        {
+            switch (mode)
+            {
+                case Especes: return "Espèces";
+                case Virement: return "Virement";
+                case Cheque: return "Chèque";
+                case Carte: return "Carte";
+                default: return mode;
             }
         }
     }
@@ -41,5 +155,39 @@ namespace Models
 
         /// <summary>Correction d'inventaire : Quantite = écart signé.</summary>
         public const string Ajustement = "AJUSTEMENT";
+    }
+
+    /// <summary>Codes des rôles (table Role). Pas de DIRECTEUR.</summary>
+    public static class CodesRole
+    {
+        public const string Admin = "ADMIN";
+        public const string Commercial = "COMMERCIAL";
+        public const string ResponsableStock = "RESPONSABLE_STOCK";
+        public const string ResponsableLogistique = "RESPONSABLE_LOGISTIQUE";
+        public const string Livreur = "LIVREUR";
+        public const string Comptable = "COMPTABLE";
+
+        /// <summary>Rôle externe, attribué automatiquement à l'inscription publique.</summary>
+        public const string Client = "CLIENT";
+
+        public static readonly string[] Internes =
+        {
+            Admin, Commercial, ResponsableStock, ResponsableLogistique, Livreur, Comptable
+        };
+
+        public static string Libelle(string code)
+        {
+            switch (code)
+            {
+                case Admin: return "Administrateur";
+                case Commercial: return "Commercial";
+                case ResponsableStock: return "Responsable stock";
+                case ResponsableLogistique: return "Responsable logistique";
+                case Livreur: return "Livreur";
+                case Comptable: return "Comptable";
+                case Client: return "Client";
+                default: return code;
+            }
+        }
     }
 }

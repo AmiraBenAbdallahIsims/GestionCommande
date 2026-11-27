@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Printing;
@@ -26,7 +26,7 @@ namespace GestionCommande
         // Dimensions en centièmes de pouce (unité GDI+ par défaut à l'impression).
         private const int HauteurLigne = 24;
         private const int HauteurEnteteTableau = 28;
-        private const int HauteurTotaux = 210;
+        private const int HauteurTotaux = 260;
         private const int HauteurPied = 45;
         private const int HauteurEntetePage1 = 270;
         private const int HauteurEntetePageSuivante = 50;
@@ -389,13 +389,22 @@ namespace GestionCommande
                 y += 20;
             }
 
-            Ligne("Total HT", facture.TotalHT, fNormal);
+            if (facture.MontantRemise > 0)
+            {
+                Ligne("Total brut HT", facture.TotalHT + facture.MontantRemise, fNormal);
+                Ligne("Remise " + facture.RemisePourcent.ToString("0.##", Ui.Fr) + " %", -facture.MontantRemise, fNormal);
+                Ligne("Total net HT", facture.TotalHT, fGras);
+            }
+            else
+            {
+                Ligne("Total HT", facture.TotalHT, fNormal);
+            }
 
             // Détail de la TVA par taux
             foreach (var groupe in lignes.GroupBy(l => l.TauxTVA).OrderBy(gr => gr.Key))
             {
                 string libelle = "TVA " + groupe.Key.ToString("0.##", Ui.Fr) + " % sur " +
-                                 groupe.Sum(l => l.MontantHT).ToString("N3", Ui.Fr);
+                                 groupe.Sum(l => l.MontantTTC - l.MontantTVA).ToString("N3", Ui.Fr);
                 g.DrawString(libelle, fPetit, new SolidBrush(GrisTexte), x + 10, y + 1);
                 g.DrawString(groupe.Sum(l => l.MontantTVA).ToString("N3", Ui.Fr) + " DT", fPetit,
                              new SolidBrush(GrisTexte), zone.Right, y + 1, droite);

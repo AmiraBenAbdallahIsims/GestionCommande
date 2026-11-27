@@ -1,11 +1,13 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using Controllers;
+using Controllers.Securite;
 using Models;
+using Models.Dto;
 
 namespace GestionCommande
 {
@@ -44,20 +46,33 @@ namespace GestionCommande
 
             Controls.Add(Ui.CreerBouton("Rechercher", 360, 62, 120, (s, e) => Rechercher()));
 
+            // Paiements clients (consultation pour tous, saisie pour le comptable)
+            Controls.Add(Ui.CreerBouton("Paiements de la facture", 500, 62, 190, (s, e) => VoirPaiements()));
+            if (Autorisation.Peut(Permission.PaiementsClientsGerer))
+                Controls.Add(Ui.CreerBouton("Enregistrer un paiement…", 700, 62, 200, (s, e) => Payer()));
+
             grille.SetBounds(20, 105, 1020, 410);
             grille.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             Ui.Colonne(grille, "CodeFacture", "N° facture", 130);
             Ui.Colonne(grille, "DateFacture", "Date", 95, "dd/MM/yyyy");
             Ui.Colonne(grille, "NumeroCommande", "Commande", 85, null, true);
-            Ui.Colonne(grille, "NomCompletClient", "Client", 220);
-            Ui.Colonne(grille, "TotalHT", "Total HT", 110, "N3", true);
-            Ui.Colonne(grille, "TotalTVA", "TVA", 100, "N3", true);
-            Ui.Colonne(grille, "TimbreFiscal", "Timbre", 80, "N3", true);
-            Ui.Colonne(grille, "TotalTTC", "Total TTC", 120, "N3", true);
+            Ui.Colonne(grille, "Client", "Client", 190);
+            Ui.Colonne(grille, "TotalHT", "Total HT", 105, "N3", true);
+            Ui.Colonne(grille, "TotalTVA", "TVA", 90, "N3", true);
+            Ui.Colonne(grille, "TotalTTC", "Total TTC", 110, "N3", true);
+            Ui.Colonne(grille, "TotalPaye", "Payé", 100, "N3", true);
+            Ui.Colonne(grille, "ResteAPayer", "Reste", 100, "N3", true);
+            Ui.Colonne(grille, "LibelleStatutPaiement", "Paiement", 140);
+            grille.CellFormatting += (s, e) =>
+            {
+                if (e.RowIndex >= 0 && grille.Columns[e.ColumnIndex].Name == "LibelleStatutPaiement" &&
+                    grille.Rows[e.RowIndex].DataBoundItem is FactureResume f)
+                    e.CellStyle.ForeColor = Theme.CouleurPaiement(f.StatutPaiement);
+            };
             grille.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) Apercu(); };
             Controls.Add(grille);
 
-            lblResume.SetBounds(20, 528, 500, 20);
+            lblResume.SetBounds(20, 528, 560, 20);
             lblResume.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             lblResume.Font = new Font(Font, FontStyle.Bold);
             Controls.Add(lblResume);
@@ -82,11 +97,11 @@ namespace GestionCommande
         {
             try
             {
-                List<Facture> liste = factureController.GetFactures(dtpDu.Value, dtpAu.Value);
+                List<FactureResume> liste = factureController.GetFactures(dtpDu.Value, dtpAu.Value);
                 grille.DataSource = liste;
 
-                lblResume.Text = liste.Count + " facture(s)   —   Total TTC : " +
-                                 Ui.Montant(liste.Sum(f => f.TotalTTC));
+                lblResume.Text = liste.Count + " facture(s)   —   Total TTC : " + Ui.Montant(liste.Sum(f => f.TotalTTC)) +
+                                 "   —   Reste à encaisser : " + Ui.Montant(liste.Sum(f => f.ResteAPayer));
             }
             catch (Exception ex)
             {
@@ -97,13 +112,28 @@ namespace GestionCommande
         /// <summary>Recharge la facture sélectionnée avec ses lignes.</summary>
         private Facture FactureSelectionnee()
         {
-            if (!(grille.CurrentRow?.DataBoundItem is Facture f))
+            if (!(grille.CurrentRow?.DataBoundItem is FactureResume f))
             {
                 MessageBox.Show(this, "Sélectionne une facture.");
                 return null;
             }
 
             return factureController.GetFacture(f.NumeroFacture);
+        }
+
+        private void Payer()
+        {
+            if (!(grille.CurrentRow?.DataBoundItem is FactureResume f)) return;
+            if (f.ResteAPayer <= 0) { Ui.Info(this, "Cette facture est entièrement payée."); return; }
+            if (PaiementClientDialog.Saisir(this, f)) Rechercher();
+        }
+
+        private void VoirPaiements()
+        {
+            if (!(grille.CurrentRow?.DataBoundItem is FactureResume f)) return;
+            using (var d = new PaiementsFactureForm(f.NumeroFacture, f.CodeFacture))
+                d.ShowDialog(this);
+            Rechercher();
         }
 
         private void Apercu() => Executer(i => i.Apercu(this));

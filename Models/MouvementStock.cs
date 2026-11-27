@@ -34,6 +34,12 @@ public partial class MouvementStock
 
     public string Motif { get; set; }
 
+    public Nullable<int> IdUtilisateur { get; set; }
+
+    public Nullable<int> FournisseurId { get; set; }
+
+    public Nullable<int> AchatId { get; set; }
+
 
 
     [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
@@ -41,6 +47,15 @@ public partial class MouvementStock
 
     [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
     public virtual Commande Commande { get; set; }
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual Utilisateur Utilisateur { get; set; }
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual Fournisseur Fournisseur { get; set; }
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual AchatFournisseur AchatFournisseur { get; set; }
 
 }
 

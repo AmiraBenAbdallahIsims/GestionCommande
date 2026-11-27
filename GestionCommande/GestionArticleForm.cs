@@ -2,7 +2,11 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using System.Collections.Generic;
+using System.Linq;
 using Controllers;
+using Controllers.Exceptions;
+using Controllers.Securite;
 using Models;
 
 namespace GestionCommande
@@ -20,6 +24,11 @@ namespace GestionCommande
         private readonly NumericUpDown numTauxTVA = new NumericUpDown();
         private readonly NumericUpDown numSeuil = new NumericUpDown();
         private readonly Label lblStock = new Label();
+        private readonly ComboBox cmbFournisseur = new ComboBox();
+
+        // Droits (vérifiés aussi par ArticleController)
+        private readonly bool peutGerer = Autorisation.Peut(Permission.ProduitsGerer);
+        private readonly bool peutModifierPrix = Autorisation.Peut(Permission.ProduitsModifierPrix);
 
         private int codeSelectionne = 0;
 
@@ -68,10 +77,22 @@ namespace GestionCommande
             lblStock.Text = "—";
             Controls.Add(lblStock);
 
-            AjouterBouton("Ajouter", 20, 150, AjouterArticle);
-            AjouterBouton("Modifier", 145, 150, ModifierArticle);
-            AjouterBouton("Supprimer", 270, 150, SupprimerArticle);
-            AjouterBouton("Vider", 395, 150, (s, e) => ViderChamps());
+            // Fournisseur principal (facultatif)
+            AjouterLabel("Fournisseur :", 470, 145);
+            cmbFournisseur.SetBounds(600, 142, 200, 25);
+            cmbFournisseur.DropDownStyle = ComboBoxStyle.DropDownList;
+            Controls.Add(cmbFournisseur);
+
+            AjouterBouton("Ajouter", 20, 150, AjouterArticle).Visible = peutGerer;
+            AjouterBouton("Modifier", 145, 150, ModifierArticle).Visible = peutGerer || peutModifierPrix;
+            AjouterBouton("Supprimer", 270, 150, SupprimerArticle).Visible = peutGerer;
+            AjouterBouton("Vider", 395, 150, (s, e) => ViderChamps()).Visible = peutGerer || peutModifierPrix;
+
+            // Champs modifiables selon le rôle : le prix de vente n'est fixé qu'à la
+            // création (ProduitsGerer) ou modifié par l'administrateur (ProduitsModifierPrix).
+            foreach (Control c in new Control[] { txtDesignation, cmbCategorie, numTauxTVA, numSeuil, cmbFournisseur })
+                c.Enabled = peutGerer;
+            numPrix.Enabled = peutGerer || peutModifierPrix;
 
             grille.SetBounds(20, 200, 790, 300);
             grille.Anchor = AnchorStyles.Top | AnchorStyles.Bottom |
@@ -80,12 +101,40 @@ namespace GestionCommande
             grille.AllowUserToAddRows = false;
             grille.MultiSelect = false;
             grille.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            grille.AutoGenerateColumns = true;
+            grille.AutoGenerateColumns = false;
+            grille.RowHeadersVisible = false;
+            Ui.Colonne(grille, "CodeArticle", "Code", 60);
+            Ui.Colonne(grille, "Designation", "Désignation", 220);
+            Ui.Colonne(grille, "NomCategorie", "Catégorie", 130);
+            Ui.Colonne(grille, "PrixUnitaire", "Prix de vente HT", 120, "N2", true);
+            Ui.Colonne(grille, "TauxTVA", "TVA %", 70, "0.##", true);
+            Ui.Colonne(grille, "StockActuel", "Stock", 70, "N0", true);
+            Ui.Colonne(grille, "SeuilMinimum", "Seuil", 70, "N0", true);
+            Ui.Colonne(grille, "NomFournisseur", "Fournisseur", 160);
             grille.CellClick += Grille_CellClick;
             Controls.Add(grille);
 
             ChargerCategories();
+            ChargerFournisseurs();
             ChargerArticles();
+        }
+
+        private void ChargerFournisseurs()
+        {
+            try
+            {
+                var liste = new List<KeyValuePair<int, string>> { new KeyValuePair<int, string>(0, "(aucun)") };
+                if (Autorisation.PeutUneDe(Permission.FournisseursConsulter, Permission.AchatsGerer))
+                    liste.AddRange(new FournisseurController().Rechercher(null, null)
+                        .Select(f => new KeyValuePair<int, string>(f.IdFournisseur, f.Nom + (f.Actif ? "" : " (inactif)"))));
+                cmbFournisseur.DisplayMember = "Value";
+                cmbFournisseur.ValueMember = "Key";
+                cmbFournisseur.DataSource = liste;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erreur de chargement des fournisseurs : " + ex.Message);
+            }
         }
 
         private void AjouterLabel(string texte, int x, int y)
@@ -98,7 +147,7 @@ namespace GestionCommande
             });
         }
 
-        private void AjouterBouton(
+        private Button AjouterBouton(
             string texte, int x, int y, EventHandler action)
         {
             Button b = new Button
@@ -110,6 +159,7 @@ namespace GestionCommande
 
             b.Click += action;
             Controls.Add(b);
+            return b;
         }
 
         private void ChargerCategories()
@@ -165,15 +215,19 @@ namespace GestionCommande
             lblStock.Text = a.StockActuel.ToString() +
                             (a.EstSousSeuil ? "  (sous le seuil)" : "");
             lblStock.ForeColor = a.EstSousSeuil ? Color.Firebrick : Color.DarkGreen;
+            cmbFournisseur.SelectedValue = a.FournisseurId ?? 0;
+
+            // Le prix d'un produit existant n'est modifiable que par l'administrateur.
+            numPrix.Enabled = peutModifierPrix;
         }
 
         private Article LireArticle()
         {
             if (string.IsNullOrWhiteSpace(txtDesignation.Text))
-                throw new Exception("La désignation est obligatoire.");
+                throw new DonneeInvalideException("La désignation est obligatoire.");
 
             if (cmbCategorie.SelectedValue == null)
-                throw new Exception("Sélectionne une catégorie.");
+                throw new DonneeInvalideException("Sélectionne une catégorie.");
 
             return new Article
             {
@@ -182,7 +236,8 @@ namespace GestionCommande
                 PrixUnitaire = numPrix.Value,
                 CodeCategorie = Convert.ToInt32(cmbCategorie.SelectedValue),
                 TauxTVA = numTauxTVA.Value,
-                SeuilMinimum = (int)numSeuil.Value
+                SeuilMinimum = (int)numSeuil.Value,
+                FournisseurId = cmbFournisseur.SelectedValue is int f && f > 0 ? f : (int?)null
             };
         }
 
@@ -270,6 +325,10 @@ namespace GestionCommande
             if (cmbCategorie.Items.Count > 0)
                 cmbCategorie.SelectedIndex = 0;
 
+            if (cmbFournisseur.Items.Count > 0)
+                cmbFournisseur.SelectedIndex = 0;
+
+            numPrix.Enabled = peutGerer || peutModifierPrix;
             grille.ClearSelection();
         }
     }
