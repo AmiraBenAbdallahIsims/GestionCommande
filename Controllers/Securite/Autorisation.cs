@@ -44,6 +44,8 @@ namespace Controllers.Securite
         LivraisonsConsulter,
         LivraisonsPlanifier,
         LivraisonsEffectuer,
+        /// <summary>Consultation de tous les bons de livraison (lecture seule).</summary>
+        BonsLivraisonConsulter,
 
         // Pilotage et administration
         StatistiquesConsulter,
@@ -78,7 +80,8 @@ namespace Controllers.Securite
                     Permission.ClientsConsulter, Permission.ProduitsConsulter, Permission.StockConsulter,
                     // Paramétrage du catalogue : seul rôle autorisé à modifier les prix de vente
                     Permission.ProduitsModifierPrix,
-                    Permission.LivraisonsConsulter, Permission.FacturesConsulter
+                    Permission.LivraisonsConsulter, Permission.FacturesConsulter,
+                    Permission.BonsLivraisonConsulter
                 },
                 [CodesRole.Commercial] = new HashSet<Permission>
                 {
@@ -86,7 +89,8 @@ namespace Controllers.Securite
                     Permission.CommandesConsulter, Permission.CommandesCreer, Permission.CommandesModifier,
                     Permission.CommandesValider, Permission.CommandesAnnuler,
                     Permission.ProduitsConsulter, Permission.StockConsulter,
-                    Permission.LivraisonsConsulter, Permission.StatistiquesConsulter
+                    Permission.LivraisonsConsulter, Permission.StatistiquesConsulter,
+                    Permission.BonsLivraisonConsulter // lecture seule
                 },
                 [CodesRole.ResponsableStock] = new HashSet<Permission>
                 {
@@ -94,11 +98,13 @@ namespace Controllers.Securite
                     Permission.StockConsulter, Permission.StockGerer,
                     Permission.FournisseursConsulter, Permission.FournisseursGerer,
                     Permission.AchatsConsulter, Permission.AchatsGerer,
-                    Permission.CommandesConsulter, Permission.CommandesPreparer
+                    Permission.CommandesConsulter, Permission.CommandesPreparer,
+                    Permission.BonsLivraisonConsulter
                 },
                 [CodesRole.ResponsableLogistique] = new HashSet<Permission>
                 {
-                    Permission.CommandesConsulter, Permission.LivraisonsConsulter, Permission.LivraisonsPlanifier
+                    Permission.CommandesConsulter, Permission.LivraisonsConsulter, Permission.LivraisonsPlanifier,
+                    Permission.BonsLivraisonConsulter
                 },
                 [CodesRole.Livreur] = new HashSet<Permission>
                 {
@@ -110,7 +116,8 @@ namespace Controllers.Securite
                     Permission.FacturesConsulter, Permission.FacturesGerer, Permission.PaiementsClientsGerer,
                     Permission.FournisseursConsulter, Permission.AchatsConsulter,
                     Permission.PaiementsFournisseurGerer, Permission.FinanceFournisseurConsulter,
-                    Permission.TableauFinancierConsulter
+                    Permission.TableauFinancierConsulter,
+                    Permission.BonsLivraisonConsulter // justificatifs de livraison
                 },
                 [CodesRole.Client] = new HashSet<Permission>
                 {

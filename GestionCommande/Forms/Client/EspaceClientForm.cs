@@ -63,7 +63,10 @@ namespace GestionCommande
             btnAnnuler = Composants.Bouton("Annuler la commande…", (s, e) => Annuler(), 180);
             Theme.BoutonDanger(btnAnnuler);
             haut.Controls.Add(Composants.BarreActions(
-                nouvelle, Composants.Bouton("Détail", (s, e) => Detail(), 100), btnModifier, btnAnnuler));
+                nouvelle,
+                Composants.Bouton("Détail", (s, e) => Detail(), 100),
+                Composants.Bouton("Bon de livraison", (s, e) => BonLivraison(), 150),
+                btnModifier, btnAnnuler));
             commandes.SelectionChanged += (s, e) => ActualiserActions();
             haut.Controls.Add(new Label { Text = "Mes commandes", Font = Theme.PoliceSousTitre, Dock = DockStyle.Top, Height = 32 });
 
@@ -160,6 +163,28 @@ namespace GestionCommande
             if (!(commandes.CurrentRow?.DataBoundItem is CommandeResume c)) return;
             using (var f = new CommandeDetailForm(c.NumeroCommande))
                 f.ShowDialog(this);
+        }
+
+        /// <summary>
+        /// Dernier bon de livraison de la commande choisie : consultation, impression,
+        /// et confirmation électronique de la réception.
+        /// </summary>
+        private void BonLivraison()
+        {
+            if (!(commandes.CurrentRow?.DataBoundItem is CommandeResume c)) return;
+            try
+            {
+                var bons = new BonLivraisonController().GetParCommande(c.NumeroCommande);
+                if (bons.Count == 0)
+                {
+                    Ui.Info(this, "Aucun bon de livraison pour la commande n° " + c.NumeroCommande +
+                                  " : il sera disponible dès que la livraison sera planifiée.");
+                    return;
+                }
+                BonLivraisonDetailForm.Ouvrir(this, bons[0].IdBonLivraison); // le plus récent
+                Charger();
+            }
+            catch (Exception ex) { Ui.Erreur(this, "Bon de livraison indisponible", ex); }
         }
 
         private void Annuler()

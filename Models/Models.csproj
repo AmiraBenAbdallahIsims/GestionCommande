@@ -92,6 +92,12 @@
     <Compile Include="HistoriqueStatutCommande.cs">
       <DependentUpon>GestionCommandeModel.tt</DependentUpon>
     </Compile>
+    <Compile Include="BonLivraison.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="LigneBonLivraison.cs">
+      <DependentUpon>GestionCommandeModel.tt</DependentUpon>
+    </Compile>
     <Compile Include="Livraison.cs">
       <DependentUpon>GestionCommandeModel.tt</DependentUpon>
     </Compile>
@@ -120,6 +126,7 @@
     <Compile Include="Dto\UtilisateurResume.cs" />
     <Compile Include="Dto\Statistiques.cs" />
     <Compile Include="Partials\Article.Partial.cs" />
+    <Compile Include="Partials\BonLivraison.Partial.cs" />
     <Compile Include="Partials\Client.Partial.cs" />
     <Compile Include="Partials\Facture.Partial.cs" />
     <Compile Include="Partials\LigneCommande.Partial.cs" />

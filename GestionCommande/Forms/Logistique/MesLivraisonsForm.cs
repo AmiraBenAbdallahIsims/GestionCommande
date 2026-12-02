@@ -11,6 +11,9 @@ namespace GestionCommande
     /// <summary>
     /// LIVREUR : uniquement ses livraisons affectées. Démarrer, confirmer la livraison
     /// ou signaler un échec (commentaire obligatoire).
+    /// Bon de livraison : consultable et imprimable avant le départ ; à la confirmation,
+    /// le livreur saisit le nom du réceptionnaire qui a signé le bon (sauf si le client
+    /// a déjà confirmé électroniquement).
     /// </summary>
     public class MesLivraisonsForm : Form
     {
@@ -32,6 +35,7 @@ namespace GestionCommande
             Ui.Colonne(grille, "AdresseLivraison", "Adresse", 280);
             Ui.Colonne(grille, "NombreArticles", "Articles", 70, "N0", true);
             Ui.Colonne(grille, "LibelleStatut", "Statut", 100);
+            Ui.Colonne(grille, "NumeroBon", "Bon de livraison", 120);
             grille.CellFormatting += (s, e) =>
             {
                 if (e.RowIndex >= 0 && grille.Columns[e.ColumnIndex].Name == "LibelleStatut" &&
@@ -52,6 +56,7 @@ namespace GestionCommande
             chkTerminees.CheckedChanged += (s, e) => Charger();
 
             var actions = Composants.BarreActions(
+                Composants.Bouton("Bon de livraison", (s, e) => OuvrirBon(), 140),
                 Composants.Bouton("Démarrer", (s, e) => Executer("demarrer"), 110),
                 Composants.Bouton("Confirmer la livraison", (s, e) => Executer("confirmer"), 180),
                 Composants.Bouton("Signaler un échec…", (s, e) => Executer("echec"), 160),
@@ -88,6 +93,50 @@ namespace GestionCommande
             catch (Exception ex) { Ui.Erreur(this, "Chargement impossible", ex); }
         }
 
+        private void OuvrirBon()
+        {
+            LivraisonResume l = Selection;
+            if (l == null) return;
+            if (!l.IdBonLivraison.HasValue)
+            {
+                Ui.Info(this, "Aucun bon n'a encore été émis pour cette livraison : contactez la logistique.");
+                return;
+            }
+            BonLivraisonDetailForm.Ouvrir(this, l.IdBonLivraison.Value);
+        }
+
+        /// <summary>
+        /// Confirmation : saisie du réceptionnaire si le bon n'est pas encore réceptionné ;
+        /// simple commentaire si le client a confirmé électroniquement ou s'il n'y a pas de bon.
+        /// </summary>
+        /// <returns>Faux si l'utilisateur a annulé.</returns>
+        private bool Confirmer(LivraisonResume l)
+        {
+            BonLivraison bon = l.IdBonLivraison.HasValue
+                ? new BonLivraisonController().GetParId(l.IdBonLivraison.Value)
+                : null;
+
+            if (bon != null && !bon.EstReceptionne)
+            {
+                using (var d = new ReceptionDialog(bon.NumeroBon, l.Client))
+                {
+                    if (d.ShowDialog(this) != DialogResult.OK) return false;
+                    controller.ConfirmerAvecReception(l.IdLivraison, d.NomRecepteur, d.Commentaire);
+                }
+                Ui.Info(this, "Livraison confirmée. Bon " + bon.NumeroBon + " signé par le réceptionnaire.");
+                return true;
+            }
+
+            string texte = bon != null
+                ? "Le client a déjà confirmé la réception du bon " + bon.NumeroBon + ". Commentaire (facultatif) :"
+                : "Livraison effectuée chez " + l.Client + ". Commentaire (facultatif) :";
+            string remarque = Composants.DemanderTexte(this, "Confirmer la livraison", texte, false);
+            if (remarque == null) return false;
+            controller.Confirmer(l.IdLivraison, remarque);
+            Ui.Info(this, "Livraison confirmée.");
+            return true;
+        }
+
         private void Executer(string action)
         {
             LivraisonResume l = Selection;
@@ -101,11 +150,7 @@ namespace GestionCommande
                         controller.Demarrer(l.IdLivraison);
                         break;
                     case "confirmer":
-                        string remarque = Composants.DemanderTexte(this, "Confirmer la livraison",
-                            "Livraison effectuée chez " + l.Client + ". Commentaire (facultatif) :", false);
-                        if (remarque == null) return;
-                        controller.Confirmer(l.IdLivraison, remarque);
-                        Ui.Info(this, "Livraison confirmée.");
+                        if (!Confirmer(l)) return;
                         break;
                     case "echec":
                         string raison = Composants.DemanderTexte(this, "Signaler un échec",

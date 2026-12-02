@@ -33,6 +33,25 @@
           <Property Name="TauxTVA" Type="decimal" Precision="5" Scale="2" Nullable="false" />
           <Property Name="FournisseurId" Type="int" />
         </EntityType>
+        <EntityType Name="BonLivraison">
+          <Key>
+            <PropertyRef Name="IdBonLivraison" />
+          </Key>
+          <Property Name="IdBonLivraison" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="DateEmission" Type="datetime2" Precision="7" Nullable="false" />
+          <Property Name="NumeroBon" Type="nvarchar" MaxLength="13" StoreGeneratedPattern="Computed" />
+          <Property Name="IdLivraison" Type="int" Nullable="false" />
+          <Property Name="NomClient" Type="nvarchar" MaxLength="201" Nullable="false" />
+          <Property Name="TelephoneClient" Type="nvarchar" MaxLength="20" />
+          <Property Name="AdresseLivraison" Type="nvarchar" MaxLength="250" Nullable="false" />
+          <Property Name="Statut" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="EmisParUtilisateurId" Type="int" Nullable="false" />
+          <Property Name="DateReception" Type="datetime2" Precision="7" />
+          <Property Name="NomRecepteur" Type="nvarchar" MaxLength="150" />
+          <Property Name="CommentaireReception" Type="nvarchar" MaxLength="500" />
+          <Property Name="ModeConfirmation" Type="nvarchar" MaxLength="20" />
+          <Property Name="ConfirmeParUtilisateurId" Type="int" />
+        </EntityType>
         <EntityType Name="Categorie">
           <Key>
             <PropertyRef Name="CodeCategorie" />
@@ -141,6 +160,18 @@
           <Property Name="DateChangement" Type="datetime2" Precision="7" Nullable="false" />
           <Property Name="IdUtilisateur" Type="int" />
           <Property Name="Motif" Type="nvarchar" MaxLength="250" />
+        </EntityType>
+        <EntityType Name="LigneBonLivraison">
+          <Key>
+            <PropertyRef Name="IdLigne" />
+          </Key>
+          <Property Name="IdLigne" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="IdBonLivraison" Type="int" Nullable="false" />
+          <Property Name="NumeroCommande" Type="int" Nullable="false" />
+          <Property Name="CodeArticle" Type="int" Nullable="false" />
+          <Property Name="Designation" Type="nvarchar" MaxLength="150" Nullable="false" />
+          <Property Name="QuantitePrevue" Type="int" Nullable="false" />
+          <Property Name="QuantiteLivree" Type="int" />
         </EntityType>
         <EntityType Name="LigneCommande">
           <Key>
@@ -635,9 +666,84 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_BonLivraison_Livraison">
+          <End Role="Livraison" Type="Self.Livraison" Multiplicity="1" />
+          <End Role="BonLivraison" Type="Self.BonLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Livraison">
+              <PropertyRef Name="IdLivraison" />
+            </Principal>
+            <Dependent Role="BonLivraison">
+              <PropertyRef Name="IdLivraison" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_BonLivraison_Emetteur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="BonLivraison" Type="Self.BonLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="BonLivraison">
+              <PropertyRef Name="EmisParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_BonLivraison_Confirmateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="0..1" />
+          <End Role="BonLivraison" Type="Self.BonLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="BonLivraison">
+              <PropertyRef Name="ConfirmeParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_LigneBonLivraison_Bon">
+          <End Role="BonLivraison" Type="Self.BonLivraison" Multiplicity="1" />
+          <End Role="LigneBonLivraison" Type="Self.LigneBonLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="BonLivraison">
+              <PropertyRef Name="IdBonLivraison" />
+            </Principal>
+            <Dependent Role="LigneBonLivraison">
+              <PropertyRef Name="IdBonLivraison" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_LigneBonLivraison_Article">
+          <End Role="Article" Type="Self.Article" Multiplicity="1" />
+          <End Role="LigneBonLivraison" Type="Self.LigneBonLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Article">
+              <PropertyRef Name="CodeArticle" />
+            </Principal>
+            <Dependent Role="LigneBonLivraison">
+              <PropertyRef Name="CodeArticle" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_LigneBonLivraison_LigneCommande">
+          <End Role="LigneCommande" Type="Self.LigneCommande" Multiplicity="1" />
+          <End Role="LigneBonLivraison" Type="Self.LigneBonLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="LigneCommande">
+              <PropertyRef Name="NumeroCommande" />
+              <PropertyRef Name="CodeArticle" />
+            </Principal>
+            <Dependent Role="LigneBonLivraison">
+              <PropertyRef Name="NumeroCommande" />
+              <PropertyRef Name="CodeArticle" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <EntityContainer Name="GestionCommandeModelStoreContainer">
           <EntitySet Name="AchatFournisseur" EntityType="Self.AchatFournisseur" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Article" EntityType="Self.Article" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="BonLivraison" EntityType="Self.BonLivraison" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Categorie" EntityType="Self.Categorie" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Client" EntityType="Self.Client" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Commande" EntityType="Self.Commande" Schema="dbo" store:Type="Tables" />
@@ -646,6 +752,7 @@
           <EntitySet Name="Fournisseur" EntityType="Self.Fournisseur" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="HistoriqueLivraison" EntityType="Self.HistoriqueLivraison" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="HistoriqueStatutCommande" EntityType="Self.HistoriqueStatutCommande" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="LigneBonLivraison" EntityType="Self.LigneBonLivraison" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="LigneCommande" EntityType="Self.LigneCommande" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="LigneFacture" EntityType="Self.LigneFacture" Schema="dbo" store:Type="Tables" />
           <EntitySet Name="Livraison" EntityType="Self.Livraison" Schema="dbo" store:Type="Tables" />
@@ -779,6 +886,30 @@
             <End Role="Utilisateur" EntitySet="Utilisateur" />
             <End Role="HistoriqueLivraison" EntitySet="HistoriqueLivraison" />
           </AssociationSet>
+          <AssociationSet Name="FK_BonLivraison_Livraison" Association="Self.FK_BonLivraison_Livraison">
+            <End Role="Livraison" EntitySet="Livraison" />
+            <End Role="BonLivraison" EntitySet="BonLivraison" />
+          </AssociationSet>
+          <AssociationSet Name="FK_BonLivraison_Emetteur" Association="Self.FK_BonLivraison_Emetteur">
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+            <End Role="BonLivraison" EntitySet="BonLivraison" />
+          </AssociationSet>
+          <AssociationSet Name="FK_BonLivraison_Confirmateur" Association="Self.FK_BonLivraison_Confirmateur">
+            <End Role="Utilisateur" EntitySet="Utilisateur" />
+            <End Role="BonLivraison" EntitySet="BonLivraison" />
+          </AssociationSet>
+          <AssociationSet Name="FK_LigneBonLivraison_Bon" Association="Self.FK_LigneBonLivraison_Bon">
+            <End Role="BonLivraison" EntitySet="BonLivraison" />
+            <End Role="LigneBonLivraison" EntitySet="LigneBonLivraison" />
+          </AssociationSet>
+          <AssociationSet Name="FK_LigneBonLivraison_Article" Association="Self.FK_LigneBonLivraison_Article">
+            <End Role="Article" EntitySet="Article" />
+            <End Role="LigneBonLivraison" EntitySet="LigneBonLivraison" />
+          </AssociationSet>
+          <AssociationSet Name="FK_LigneBonLivraison_LigneCommande" Association="Self.FK_LigneBonLivraison_LigneCommande">
+            <End Role="LigneCommande" EntitySet="LigneCommande" />
+            <End Role="LigneBonLivraison" EntitySet="LigneBonLivraison" />
+          </AssociationSet>
         </EntityContainer>
       </Schema>
     </edmx:StorageModels>
@@ -821,6 +952,30 @@
           <NavigationProperty Name="MouvementStocks" Relationship="Self.FK_MouvementStock_Article" FromRole="Article" ToRole="MouvementStock" />
           <NavigationProperty Name="Fournisseur" Relationship="Self.FK_Article_Fournisseur" FromRole="Article" ToRole="Fournisseur" />
           <NavigationProperty Name="DetailAchats" Relationship="Self.FK_DetailAchat_Article" FromRole="Article" ToRole="DetailAchat" />
+          <NavigationProperty Name="LigneBonLivraisons" Relationship="Self.FK_LigneBonLivraison_Article" FromRole="Article" ToRole="LigneBonLivraison" />
+        </EntityType>
+        <EntityType Name="BonLivraison">
+          <Key>
+            <PropertyRef Name="IdBonLivraison" />
+          </Key>
+          <Property Name="IdBonLivraison" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="DateEmission" Type="DateTime" Precision="7" Nullable="false" />
+          <Property Name="NumeroBon" Type="String" MaxLength="13" FixedLength="false" Unicode="true" annotation:StoreGeneratedPattern="Computed" />
+          <Property Name="IdLivraison" Type="Int32" Nullable="false" />
+          <Property Name="NomClient" Type="String" MaxLength="201" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="TelephoneClient" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="AdresseLivraison" Type="String" MaxLength="250" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="Statut" Type="String" MaxLength="20" FixedLength="false" Unicode="true" Nullable="false" DefaultValue="EMIS" />
+          <Property Name="EmisParUtilisateurId" Type="Int32" Nullable="false" />
+          <Property Name="DateReception" Type="DateTime" Precision="7" />
+          <Property Name="NomRecepteur" Type="String" MaxLength="150" FixedLength="false" Unicode="true" />
+          <Property Name="CommentaireReception" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="ModeConfirmation" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="ConfirmeParUtilisateurId" Type="Int32" />
+          <NavigationProperty Name="Livraison" Relationship="Self.FK_BonLivraison_Livraison" FromRole="BonLivraison" ToRole="Livraison" />
+          <NavigationProperty Name="EmisPar" Relationship="Self.FK_BonLivraison_Emetteur" FromRole="BonLivraison" ToRole="Utilisateur" />
+          <NavigationProperty Name="ConfirmePar" Relationship="Self.FK_BonLivraison_Confirmateur" FromRole="BonLivraison" ToRole="Utilisateur" />
+          <NavigationProperty Name="LigneBonLivraisons" Relationship="Self.FK_LigneBonLivraison_Bon" FromRole="BonLivraison" ToRole="LigneBonLivraison" />
         </EntityType>
         <EntityType Name="Categorie">
           <Key>
@@ -954,6 +1109,21 @@
           <NavigationProperty Name="Commande" Relationship="Self.FK_HistoriqueStatut_Commande" FromRole="HistoriqueStatutCommande" ToRole="Commande" />
           <NavigationProperty Name="Utilisateur" Relationship="Self.FK_HistoriqueStatut_Utilisateur" FromRole="HistoriqueStatutCommande" ToRole="Utilisateur" />
         </EntityType>
+        <EntityType Name="LigneBonLivraison">
+          <Key>
+            <PropertyRef Name="IdLigne" />
+          </Key>
+          <Property Name="IdLigne" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="IdBonLivraison" Type="Int32" Nullable="false" />
+          <Property Name="NumeroCommande" Type="Int32" Nullable="false" />
+          <Property Name="CodeArticle" Type="Int32" Nullable="false" />
+          <Property Name="Designation" Type="String" MaxLength="150" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="QuantitePrevue" Type="Int32" Nullable="false" />
+          <Property Name="QuantiteLivree" Type="Int32" />
+          <NavigationProperty Name="BonLivraison" Relationship="Self.FK_LigneBonLivraison_Bon" FromRole="LigneBonLivraison" ToRole="BonLivraison" />
+          <NavigationProperty Name="Article" Relationship="Self.FK_LigneBonLivraison_Article" FromRole="LigneBonLivraison" ToRole="Article" />
+          <NavigationProperty Name="LigneCommande" Relationship="Self.FK_LigneBonLivraison_LigneCommande" FromRole="LigneBonLivraison" ToRole="LigneCommande" />
+        </EntityType>
         <EntityType Name="LigneCommande">
           <Key>
             <PropertyRef Name="NumeroCommande" />
@@ -965,6 +1135,7 @@
           <Property Name="PrixUnitaire" Type="Decimal" Precision="10" Scale="2" Nullable="false" />
           <NavigationProperty Name="Article" Relationship="Self.FK_LigneCommande_Article" FromRole="LigneCommande" ToRole="Article" />
           <NavigationProperty Name="Commande" Relationship="Self.FK_LigneCommande_Commande" FromRole="LigneCommande" ToRole="Commande" />
+          <NavigationProperty Name="LigneBonLivraisons" Relationship="Self.FK_LigneBonLivraison_LigneCommande" FromRole="LigneCommande" ToRole="LigneBonLivraison" />
         </EntityType>
         <EntityType Name="LigneFacture">
           <Key>
@@ -1000,6 +1171,7 @@
           <NavigationProperty Name="Livreur" Relationship="Self.FK_Livraison_Livreur" FromRole="Livraison" ToRole="Utilisateur" />
           <NavigationProperty Name="CreePar" Relationship="Self.FK_Livraison_CreePar" FromRole="Livraison" ToRole="Utilisateur" />
           <NavigationProperty Name="HistoriqueLivraisons" Relationship="Self.FK_HistoriqueLivraison_Livraison" FromRole="Livraison" ToRole="HistoriqueLivraison" />
+          <NavigationProperty Name="BonLivraisons" Relationship="Self.FK_BonLivraison_Livraison" FromRole="Livraison" ToRole="BonLivraison" />
         </EntityType>
         <EntityType Name="MouvementStock">
           <Key>
@@ -1466,9 +1638,84 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_BonLivraison_Livraison">
+          <End Role="Livraison" Type="Self.Livraison" Multiplicity="1" />
+          <End Role="BonLivraison" Type="Self.BonLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Livraison">
+              <PropertyRef Name="IdLivraison" />
+            </Principal>
+            <Dependent Role="BonLivraison">
+              <PropertyRef Name="IdLivraison" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_BonLivraison_Emetteur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="1" />
+          <End Role="BonLivraison" Type="Self.BonLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="BonLivraison">
+              <PropertyRef Name="EmisParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_BonLivraison_Confirmateur">
+          <End Role="Utilisateur" Type="Self.Utilisateur" Multiplicity="0..1" />
+          <End Role="BonLivraison" Type="Self.BonLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Utilisateur">
+              <PropertyRef Name="IdUtilisateur" />
+            </Principal>
+            <Dependent Role="BonLivraison">
+              <PropertyRef Name="ConfirmeParUtilisateurId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_LigneBonLivraison_Bon">
+          <End Role="BonLivraison" Type="Self.BonLivraison" Multiplicity="1" />
+          <End Role="LigneBonLivraison" Type="Self.LigneBonLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="BonLivraison">
+              <PropertyRef Name="IdBonLivraison" />
+            </Principal>
+            <Dependent Role="LigneBonLivraison">
+              <PropertyRef Name="IdBonLivraison" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_LigneBonLivraison_Article">
+          <End Role="Article" Type="Self.Article" Multiplicity="1" />
+          <End Role="LigneBonLivraison" Type="Self.LigneBonLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Article">
+              <PropertyRef Name="CodeArticle" />
+            </Principal>
+            <Dependent Role="LigneBonLivraison">
+              <PropertyRef Name="CodeArticle" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_LigneBonLivraison_LigneCommande">
+          <End Role="LigneCommande" Type="Self.LigneCommande" Multiplicity="1" />
+          <End Role="LigneBonLivraison" Type="Self.LigneBonLivraison" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="LigneCommande">
+              <PropertyRef Name="NumeroCommande" />
+              <PropertyRef Name="CodeArticle" />
+            </Principal>
+            <Dependent Role="LigneBonLivraison">
+              <PropertyRef Name="NumeroCommande" />
+              <PropertyRef Name="CodeArticle" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <EntityContainer Name="GestionCommandeEntities" annotation:LazyLoadingEnabled="false">
           <EntitySet Name="AchatFournisseurs" EntityType="Self.AchatFournisseur" />
           <EntitySet Name="Articles" EntityType="Self.Article" />
+          <EntitySet Name="BonLivraisons" EntityType="Self.BonLivraison" />
           <EntitySet Name="Categories" EntityType="Self.Categorie" />
           <EntitySet Name="Clients" EntityType="Self.Client" />
           <EntitySet Name="Commandes" EntityType="Self.Commande" />
@@ -1477,6 +1724,7 @@
           <EntitySet Name="Fournisseurs" EntityType="Self.Fournisseur" />
           <EntitySet Name="HistoriqueLivraisons" EntityType="Self.HistoriqueLivraison" />
           <EntitySet Name="HistoriqueStatutCommandes" EntityType="Self.HistoriqueStatutCommande" />
+          <EntitySet Name="LigneBonLivraisons" EntityType="Self.LigneBonLivraison" />
           <EntitySet Name="LigneCommandes" EntityType="Self.LigneCommande" />
           <EntitySet Name="LigneFactures" EntityType="Self.LigneFacture" />
           <EntitySet Name="Livraisons" EntityType="Self.Livraison" />
@@ -1610,6 +1858,30 @@
             <End Role="Utilisateur" EntitySet="Utilisateurs" />
             <End Role="HistoriqueLivraison" EntitySet="HistoriqueLivraisons" />
           </AssociationSet>
+          <AssociationSet Name="FK_BonLivraison_Livraison" Association="Self.FK_BonLivraison_Livraison">
+            <End Role="Livraison" EntitySet="Livraisons" />
+            <End Role="BonLivraison" EntitySet="BonLivraisons" />
+          </AssociationSet>
+          <AssociationSet Name="FK_BonLivraison_Emetteur" Association="Self.FK_BonLivraison_Emetteur">
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+            <End Role="BonLivraison" EntitySet="BonLivraisons" />
+          </AssociationSet>
+          <AssociationSet Name="FK_BonLivraison_Confirmateur" Association="Self.FK_BonLivraison_Confirmateur">
+            <End Role="Utilisateur" EntitySet="Utilisateurs" />
+            <End Role="BonLivraison" EntitySet="BonLivraisons" />
+          </AssociationSet>
+          <AssociationSet Name="FK_LigneBonLivraison_Bon" Association="Self.FK_LigneBonLivraison_Bon">
+            <End Role="BonLivraison" EntitySet="BonLivraisons" />
+            <End Role="LigneBonLivraison" EntitySet="LigneBonLivraisons" />
+          </AssociationSet>
+          <AssociationSet Name="FK_LigneBonLivraison_Article" Association="Self.FK_LigneBonLivraison_Article">
+            <End Role="Article" EntitySet="Articles" />
+            <End Role="LigneBonLivraison" EntitySet="LigneBonLivraisons" />
+          </AssociationSet>
+          <AssociationSet Name="FK_LigneBonLivraison_LigneCommande" Association="Self.FK_LigneBonLivraison_LigneCommande">
+            <End Role="LigneCommande" EntitySet="LigneCommandes" />
+            <End Role="LigneBonLivraison" EntitySet="LigneBonLivraisons" />
+          </AssociationSet>
         </EntityContainer>
       </Schema>
     </edmx:ConceptualModels>
@@ -1643,6 +1915,26 @@
                 <ScalarProperty Name="SeuilMinimum" ColumnName="SeuilMinimum" />
                 <ScalarProperty Name="TauxTVA" ColumnName="TauxTVA" />
                 <ScalarProperty Name="FournisseurId" ColumnName="FournisseurId" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="BonLivraisons">
+            <EntityTypeMapping TypeName="GestionCommandeModel.BonLivraison">
+              <MappingFragment StoreEntitySet="BonLivraison">
+                <ScalarProperty Name="IdBonLivraison" ColumnName="IdBonLivraison" />
+                <ScalarProperty Name="DateEmission" ColumnName="DateEmission" />
+                <ScalarProperty Name="NumeroBon" ColumnName="NumeroBon" />
+                <ScalarProperty Name="IdLivraison" ColumnName="IdLivraison" />
+                <ScalarProperty Name="NomClient" ColumnName="NomClient" />
+                <ScalarProperty Name="TelephoneClient" ColumnName="TelephoneClient" />
+                <ScalarProperty Name="AdresseLivraison" ColumnName="AdresseLivraison" />
+                <ScalarProperty Name="Statut" ColumnName="Statut" />
+                <ScalarProperty Name="EmisParUtilisateurId" ColumnName="EmisParUtilisateurId" />
+                <ScalarProperty Name="DateReception" ColumnName="DateReception" />
+                <ScalarProperty Name="NomRecepteur" ColumnName="NomRecepteur" />
+                <ScalarProperty Name="CommentaireReception" ColumnName="CommentaireReception" />
+                <ScalarProperty Name="ModeConfirmation" ColumnName="ModeConfirmation" />
+                <ScalarProperty Name="ConfirmeParUtilisateurId" ColumnName="ConfirmeParUtilisateurId" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>
@@ -1760,6 +2052,19 @@
                 <ScalarProperty Name="DateChangement" ColumnName="DateChangement" />
                 <ScalarProperty Name="IdUtilisateur" ColumnName="IdUtilisateur" />
                 <ScalarProperty Name="Motif" ColumnName="Motif" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="LigneBonLivraisons">
+            <EntityTypeMapping TypeName="GestionCommandeModel.LigneBonLivraison">
+              <MappingFragment StoreEntitySet="LigneBonLivraison">
+                <ScalarProperty Name="IdLigne" ColumnName="IdLigne" />
+                <ScalarProperty Name="IdBonLivraison" ColumnName="IdBonLivraison" />
+                <ScalarProperty Name="NumeroCommande" ColumnName="NumeroCommande" />
+                <ScalarProperty Name="CodeArticle" ColumnName="CodeArticle" />
+                <ScalarProperty Name="Designation" ColumnName="Designation" />
+                <ScalarProperty Name="QuantitePrevue" ColumnName="QuantitePrevue" />
+                <ScalarProperty Name="QuantiteLivree" ColumnName="QuantiteLivree" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>
@@ -1912,7 +2217,7 @@
       </DesignerInfoPropertySet>
     </Options>
     <Diagrams>
-      <Diagram DiagramId="d077983af62b40cd843c0a66fc476713" Name="Diagram1">
+      <Diagram DiagramId="43ae8fdde49543bba3fcfbe60235b91a" Name="Diagram1" ZoomLevel="90">
         <EntityTypeShape EntityType="GestionCommandeModel.AchatFournisseur" Width="1.5" PointX="5.25" PointY="15.5" IsExpanded="true" />
         <EntityTypeShape EntityType="GestionCommandeModel.Article" Width="1.5" PointX="11.25" PointY="5.75" IsExpanded="true" />
         <EntityTypeShape EntityType="GestionCommandeModel.Categorie" Width="1.5" PointX="9" PointY="4.75" IsExpanded="true" />
@@ -1929,9 +2234,11 @@
         <EntityTypeShape EntityType="GestionCommandeModel.MouvementStock" Width="1.5" PointX="15.5" PointY="16.5" IsExpanded="true" />
         <EntityTypeShape EntityType="GestionCommandeModel.Paiement" Width="1.5" PointX="12.75" PointY="16.875" IsExpanded="true" />
         <EntityTypeShape EntityType="GestionCommandeModel.PaiementFournisseur" Width="1.5" PointX="7.5" PointY="20.625" IsExpanded="true" />
-        <EntityTypeShape EntityType="GestionCommandeModel.ParametreValidation" Width="1.5" PointX="4" PointY="1.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="GestionCommandeModel.ParametreValidation" Width="1.5" PointX="0.75" PointY="0.75" IsExpanded="true" />
         <EntityTypeShape EntityType="GestionCommandeModel.Role" Width="1.5" PointX="0.75" PointY="16.625" IsExpanded="true" />
         <EntityTypeShape EntityType="GestionCommandeModel.Utilisateur" Width="1.5" PointX="3" PointY="15.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="GestionCommandeModel.BonLivraison" Width="1.5" PointX="13.5" PointY="9" IsExpanded="true" />
+        <EntityTypeShape EntityType="GestionCommandeModel.LigneBonLivraison" Width="1.5" PointX="16" PointY="8.5" IsExpanded="true" />
         <AssociationConnector Association="GestionCommandeModel.FK_Article_Categorie" ManuallyRouted="false" />
         <AssociationConnector Association="GestionCommandeModel.FK_Commande_Client" ManuallyRouted="false" />
         <AssociationConnector Association="GestionCommandeModel.FK_Facture_Commande" ManuallyRouted="false" />
@@ -1963,6 +2270,12 @@
         <AssociationConnector Association="GestionCommandeModel.FK_Livraison_CreePar" ManuallyRouted="false" />
         <AssociationConnector Association="GestionCommandeModel.FK_HistoriqueLivraison_Livraison" ManuallyRouted="false" />
         <AssociationConnector Association="GestionCommandeModel.FK_HistoriqueLivraison_Utilisateur" ManuallyRouted="false" />
+        <AssociationConnector Association="GestionCommandeModel.FK_BonLivraison_Livraison" ManuallyRouted="false" />
+        <AssociationConnector Association="GestionCommandeModel.FK_BonLivraison_Emetteur" ManuallyRouted="false" />
+        <AssociationConnector Association="GestionCommandeModel.FK_BonLivraison_Confirmateur" ManuallyRouted="false" />
+        <AssociationConnector Association="GestionCommandeModel.FK_LigneBonLivraison_Bon" ManuallyRouted="false" />
+        <AssociationConnector Association="GestionCommandeModel.FK_LigneBonLivraison_Article" ManuallyRouted="false" />
+        <AssociationConnector Association="GestionCommandeModel.FK_LigneBonLivraison_LigneCommande" ManuallyRouted="false" />
       </Diagram>
     </Diagrams>
   </Designer>

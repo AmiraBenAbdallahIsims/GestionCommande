@@ -122,6 +122,13 @@
     <Compile Include="Forms\Facturation\ComptabiliteForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\Logistique\BonLivraisonDetailForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Logistique\BonsLivraisonForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Logistique\BonLivraisonImpression.cs" />
     <Compile Include="Forms\Logistique\LivraisonsForm.cs">
       <SubType>Form</SubType>
     </Compile>
