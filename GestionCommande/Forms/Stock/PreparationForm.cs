@@ -9,8 +9,8 @@ using Models.Dto;
 namespace GestionCommande
 {
     /// <summary>
-    /// RESPONSABLE_STOCK : commandes validées à préparer (VALIDEE → EN_PREPARATION → PRETE)
-    /// et alertes de stock faible. Le stock a déjà été retiré à la validation :
+    /// RESPONSABLE_STOCK : commandes validées à préparer (VALIDEE → EN_PREPARATION → PRETE),
+    /// remise en rayon des commandes dont l'annulation est acceptée, et alertes de stock faible. Le stock a déjà été retiré à la validation :
     /// la préparation ne le modifie pas (aucune sortie en double).
     /// </summary>
     public class PreparationForm : Form
@@ -32,11 +32,15 @@ namespace GestionCommande
             Ui.Colonne(grille, "LibelleStatut", "Statut", 120);
             Ui.Colonne(grille, "NombreArticles", "Articles", 70, "N0", true);
             Ui.Colonne(grille, "AdresseLivraison", "Livraison", 180);
+            Ui.Colonne(grille, "LibelleAnnulation", "Annulation", 230);
             grille.CellFormatting += (s, e) =>
             {
-                if (e.RowIndex >= 0 && grille.Columns[e.ColumnIndex].Name == "LibelleStatut" &&
-                    grille.Rows[e.RowIndex].DataBoundItem is CommandeResume c)
+                if (e.RowIndex < 0 || !(grille.Rows[e.RowIndex].DataBoundItem is CommandeResume c)) return;
+                string colonne = grille.Columns[e.ColumnIndex].Name;
+                if (colonne == "LibelleStatut")
                     e.CellStyle.ForeColor = c.Statut == StatutCommande.EnPreparation ? Theme.Attention : Theme.PrimaireFonce;
+                else if (colonne == "LibelleAnnulation")
+                    e.CellStyle.ForeColor = Theme.Danger;
             };
             grille.SelectionChanged += (s, e) => AfficherLignes();
             Composants.EtatVide(grille, "Aucune commande à préparer.");
@@ -52,6 +56,7 @@ namespace GestionCommande
             gauche.Controls.Add(Composants.BarreActions(
                 Composants.Bouton("Démarrer la préparation", (s, e) => Changer(true), 190),
                 Composants.Bouton("Marquer prête", (s, e) => Changer(false), 140),
+                Composants.Bouton("Confirmer la remise en stock", (s, e) => ConfirmerRemiseEnStock(), 220),
                 Composants.Bouton("Détail", (s, e) => Detail(), 100),
                 Composants.Bouton("Actualiser", (s, e) => Charger(), 110)));
             gauche.Controls.Add(new Label { Text = "Commandes à préparer", Font = Theme.PoliceSousTitre, Dock = DockStyle.Top, Height = 32 });
@@ -80,7 +85,9 @@ namespace GestionCommande
             try
             {
                 grille.DataSource = controller.GetCommandes(null, null, null)
-                    .Where(c => c.Statut == StatutCommande.Validee || c.Statut == StatutCommande.EnPreparation)
+                    .Where(c => c.Statut == StatutCommande.Validee || c.Statut == StatutCommande.EnPreparation ||
+                                // Annulation acceptée : marchandise à remettre en rayon (même si déjà prête)
+                                c.AnnulationStatut == StatutAnnulation.Acceptee)
                     .OrderBy(c => c.NumeroCommande).ToList();
                 alertes.DataSource = new StockController().GetArticlesSousSeuil();
                 AfficherLignes();
@@ -108,6 +115,32 @@ namespace GestionCommande
                 Ui.Info(this, demarrer
                     ? "Préparation de la commande n° " + c.NumeroCommande + " démarrée."
                     : "Commande n° " + c.NumeroCommande + " prête : elle est transmise à la logistique.");
+            }
+            catch (Exception ex) { Ui.Erreur(this, "Opération impossible", ex); }
+            Charger();
+        }
+
+        /// <summary>Annulation acceptée par le commercial : marchandise remise en rayon → stock réintégré, commande annulée.</summary>
+        private void ConfirmerRemiseEnStock()
+        {
+            CommandeResume c = Selection;
+            if (c == null) return;
+
+            if (c.AnnulationStatut != StatutAnnulation.Acceptee)
+            {
+                MessageBox.Show(this, "Aucune annulation acceptée n'attend de remise en stock pour la commande n° " +
+                    c.NumeroCommande + ".", "Remise en stock", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (!Ui.Confirmer(this, "Confirmez-vous que tous les articles de la commande n° " + c.NumeroCommande +
+                                    " sont remis en rayon ?\n\nLe stock sera réintégré et la commande annulée."))
+                return;
+
+            try
+            {
+                controller.ConfirmerRemiseEnStock(c.NumeroCommande);
+                Ui.Info(this, "Commande n° " + c.NumeroCommande + " annulée : le stock a été réintégré.");
             }
             catch (Exception ex) { Ui.Erreur(this, "Opération impossible", ex); }
             Charger();

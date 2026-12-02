@@ -40,7 +40,10 @@ namespace Controllers
         public List<CommandeResume> GetCommandesPretes()
         {
             Autorisation.Exiger(Permission.LivraisonsPlanifier);
-            return new CommandeController().GetCommandes(null, null, StatutCommande.Prete);
+            // Une commande dont l'annulation est demandée ou acceptée ne part pas en livraison.
+            return new CommandeController().GetCommandes(null, null, StatutCommande.Prete)
+                .Where(c => !StatutAnnulation.Bloquante(c.AnnulationStatut))
+                .ToList();
         }
 
         public List<UtilisateurResume> GetLivreurs()
@@ -80,6 +83,10 @@ namespace Controllers
                     throw new BusinessException(
                         "Seule une commande prête peut être planifiée (statut actuel : « " +
                         StatutCommande.Libelle(commande.Statut) + " »).");
+
+                if (StatutAnnulation.Bloquante(commande.AnnulationStatut))
+                    throw new BusinessException(
+                        "Livraison impossible : " + StatutAnnulation.Libelle(commande.AnnulationStatut).ToLower() + ".");
 
                 VerifierLivreur(ctx, idLivreur);
 

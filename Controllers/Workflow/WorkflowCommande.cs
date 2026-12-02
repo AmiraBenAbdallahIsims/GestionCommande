@@ -33,8 +33,11 @@ namespace Controllers.Workflow
                 // Échec de livraison : la commande redevient prête (replanification possible)
                 [T(StatutCommande.EnCoursLivraison, StatutCommande.Prete)] =
                     P(Permission.LivraisonsEffectuer, Permission.LivraisonsPlanifier),
-                // Retour définitif de la marchandise : stock réintégré, commande annulée
-                [T(StatutCommande.Prete, StatutCommande.Annulee)] = P(Permission.LivraisonsPlanifier),
+                // Retour définitif de la marchandise (logistique), ou annulation demandée par le
+                // client et acceptée, après remise en rayon confirmée (responsable stock)
+                [T(StatutCommande.Prete, StatutCommande.Annulee)] =
+                    P(Permission.LivraisonsPlanifier, Permission.CommandesPreparer),
+                [T(StatutCommande.EnPreparation, StatutCommande.Annulee)] = P(Permission.CommandesPreparer),
 
                 // Annulation (commercial, ou client pour sa propre commande)
                 [T(StatutCommande.EnAttenteValidation, StatutCommande.Annulee)] =
@@ -42,8 +45,10 @@ namespace Controllers.Workflow
                 [T(StatutCommande.Validee, StatutCommande.Annulee)] =
                     P(Permission.CommandesAnnuler, Permission.EspaceClient),
 
-                // Modification d'une commande : nouveau contrôle automatique
-                [T(StatutCommande.Validee, StatutCommande.EnAttenteValidation)] = P(Permission.CommandesModifier),
+                // Modification d'une commande (commercial, ou client pour sa propre commande) :
+                // nouveau contrôle automatique
+                [T(StatutCommande.Validee, StatutCommande.EnAttenteValidation)] =
+                    P(Permission.CommandesModifier, Permission.EspaceClient),
             };
 
         public static bool EstAutorisee(string ancien, string nouveau)
@@ -83,6 +88,15 @@ namespace Controllers.Workflow
         internal static void TracerCreation(Commande commande, string motif)
         {
             Tracer(commande, null, commande.Statut, motif, false);
+        }
+
+        /// <summary>
+        /// Trace un événement sans changement de statut (ex. demande d'annulation déposée ou refusée) :
+        /// ancien et nouveau statut identiques, motif explicite.
+        /// </summary>
+        internal static void TracerEvenement(Commande commande, string motif)
+        {
+            Tracer(commande, commande.Statut, commande.Statut, motif, false);
         }
 
         /// <summary>

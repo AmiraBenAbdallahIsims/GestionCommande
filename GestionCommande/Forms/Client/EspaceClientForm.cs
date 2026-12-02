@@ -11,13 +11,15 @@ namespace GestionCommande
 {
     /// <summary>
     /// Espace CLIENT (rôle externe) : uniquement ses commandes, leur livraison et ses factures.
-    /// Annulation possible tant que la commande n'est pas en préparation.
-    /// Le portail de commande (catalogue, panier) est prévu dans un complément ultérieur.
+    /// Le client passe ses commandes, les modifie ou les annule tant qu'elles ne sont
+    /// pas en préparation ni facturées (règles revérifiées par CommandeController).
     /// </summary>
     public class EspaceClientForm : Form
     {
         private readonly DataGridView commandes = Ui.CreerGrille();
         private readonly DataGridView factures = Ui.CreerGrille();
+        private readonly Button btnModifier;
+        private readonly Button btnAnnuler;
 
         public EspaceClientForm()
         {
@@ -41,19 +43,28 @@ namespace GestionCommande
             Ui.Colonne(commandes, "NombreArticles", "Articles", 70, "N0", true);
             Ui.Colonne(commandes, "TotalHT", "Total HT", 120, "N3", true);
             Ui.Colonne(commandes, "CodeFacture", "Facture", 130);
+            Ui.Colonne(commandes, "LibelleAnnulation", "Annulation", 200);
             commandes.CellFormatting += (s, e) =>
             {
-                if (e.RowIndex >= 0 && commandes.Columns[e.ColumnIndex].Name == "LibelleStatut" &&
-                    commandes.Rows[e.RowIndex].DataBoundItem is CommandeResume c)
+                if (e.RowIndex < 0 || !(commandes.Rows[e.RowIndex].DataBoundItem is CommandeResume c)) return;
+                string colonne = commandes.Columns[e.ColumnIndex].Name;
+                if (colonne == "LibelleStatut")
                     e.CellStyle.ForeColor = Theme.CouleurStatut(c.Statut);
+                else if (colonne == "LibelleAnnulation")
+                    e.CellStyle.ForeColor = c.AnnulationStatut == StatutAnnulation.Refusee ? Theme.Danger : Theme.Attention;
             };
             Composants.EtatVide(commandes, "Vous n'avez pas encore de commande.");
 
             var haut = new Panel { Dock = DockStyle.Fill };
             haut.Controls.Add(commandes);
-            var annuler = Composants.Bouton("Annuler la commande…", (s, e) => Annuler(), 180);
-            Theme.BoutonDanger(annuler);
-            haut.Controls.Add(Composants.BarreActions(Composants.Bouton("Détail", (s, e) => Detail(), 100), annuler));
+            var nouvelle = Composants.Bouton("Nouvelle commande", (s, e) => NouvelleCommande(), 170);
+            nouvelle.Enabled = Session.Utilisateur.CodeClient != null;
+            btnModifier = Composants.Bouton("Modifier…", (s, e) => Modifier(), 110);
+            btnAnnuler = Composants.Bouton("Annuler la commande…", (s, e) => Annuler(), 180);
+            Theme.BoutonDanger(btnAnnuler);
+            haut.Controls.Add(Composants.BarreActions(
+                nouvelle, Composants.Bouton("Détail", (s, e) => Detail(), 100), btnModifier, btnAnnuler));
+            commandes.SelectionChanged += (s, e) => ActualiserActions();
             haut.Controls.Add(new Label { Text = "Mes commandes", Font = Theme.PoliceSousTitre, Dock = DockStyle.Top, Height = 32 });
 
             factures.Dock = DockStyle.Fill;
@@ -86,6 +97,62 @@ namespace GestionCommande
                 factures.DataSource = new FactureController().GetFactures(new DateTime(2000, 1, 1), DateTime.Today);
             }
             catch (Exception ex) { Ui.Erreur(this, "Chargement impossible", ex); }
+            ActualiserActions();
+        }
+
+        /// <summary>
+        /// Modifier / annuler : uniquement tant que la commande n'est pas en préparation
+        /// et n'est pas facturée (le contrôleur revérifie ces règles).
+        /// </summary>
+        private static bool EstModifiable(CommandeResume c)
+        {
+            return c != null &&
+                   (c.Statut == StatutCommande.EnAttenteValidation || c.Statut == StatutCommande.Validee) &&
+                   string.IsNullOrEmpty(c.CodeFacture);
+        }
+
+        /// <summary>En préparation ou prête, non facturée, sans demande déjà déposée.</summary>
+        private static bool PeutDemanderAnnulation(CommandeResume c)
+        {
+            return c != null &&
+                   (c.Statut == StatutCommande.EnPreparation || c.Statut == StatutCommande.Prete) &&
+                   string.IsNullOrEmpty(c.CodeFacture) &&
+                   c.AnnulationStatut == null;
+        }
+
+        /// <summary>
+        /// Le bouton d'annulation s'adapte au statut : annulation directe (en attente, validée),
+        /// demande d'annulation (en préparation, prête) ; sinon il explique pourquoi c'est impossible.
+        /// </summary>
+        private void ActualiserActions()
+        {
+            var c = commandes.CurrentRow?.DataBoundItem as CommandeResume;
+            btnModifier.Enabled = EstModifiable(c);
+            btnAnnuler.Text = PeutDemanderAnnulation(c) ? "Demander l'annulation…" : "Annuler la commande…";
+            btnAnnuler.Enabled = c != null && c.Statut != StatutCommande.Annulee && c.Statut != StatutCommande.Refusee;
+        }
+
+        private void NouvelleCommande()
+        {
+            using (var f = new CommandeForm())
+                if (f.ShowDialog(this) == DialogResult.OK)
+                    Charger();
+        }
+
+        private void Modifier()
+        {
+            if (!(commandes.CurrentRow?.DataBoundItem is CommandeResume c)) return;
+            if (!EstModifiable(c))
+            {
+                MessageBox.Show(this, "Cette commande ne peut plus être modifiée (elle est « " + c.LibelleStatut +
+                    " »" + (string.IsNullOrEmpty(c.CodeFacture) ? "" : ", facturée") + ").",
+                    "Modification impossible", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            using (var f = new ModifierCommandeForm(c.NumeroCommande))
+                if (f.ShowDialog(this) == DialogResult.OK)
+                    Charger();
         }
 
         private void Detail()
@@ -98,10 +165,17 @@ namespace GestionCommande
         private void Annuler()
         {
             if (!(commandes.CurrentRow?.DataBoundItem is CommandeResume c)) return;
-            if (c.Statut != StatutCommande.EnAttenteValidation && c.Statut != StatutCommande.Validee)
+
+            if (PeutDemanderAnnulation(c))
             {
-                MessageBox.Show(this, "Cette commande ne peut plus être annulée (elle est « " + c.LibelleStatut + " »).",
-                    "Annulation impossible", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                DemanderAnnulation(c);
+                return;
+            }
+
+            if (!EstModifiable(c))
+            {
+                MessageBox.Show(this, RaisonAnnulationImpossible(c), "Annulation impossible",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -116,6 +190,55 @@ namespace GestionCommande
             }
             catch (Exception ex) { Ui.Erreur(this, "Annulation impossible", ex); }
             Charger();
+        }
+
+        private void DemanderAnnulation(CommandeResume c)
+        {
+            string motif = Composants.DemanderTexte(this, "Demander l'annulation de la commande n° " + c.NumeroCommande,
+                "Votre commande est déjà en préparation : notre service commercial étudiera votre demande.\n" +
+                "Pourquoi souhaitez-vous l'annuler ? (obligatoire)", true);
+            if (string.IsNullOrWhiteSpace(motif)) return;
+
+            try
+            {
+                new CommandeController().DemanderAnnulation(c.NumeroCommande, motif);
+                Ui.Info(this, "Votre demande d'annulation de la commande n° " + c.NumeroCommande + " est envoyée.\n" +
+                              "La préparation est suspendue en attendant la réponse de notre service commercial.");
+            }
+            catch (Exception ex) { Ui.Erreur(this, "Demande impossible", ex); }
+            Charger();
+        }
+
+        /// <summary>Message clair selon le statut, avec ce que le client peut encore faire.</summary>
+        private static string RaisonAnnulationImpossible(CommandeResume c)
+        {
+            if (!string.IsNullOrEmpty(c.CodeFacture))
+                return "Cette commande est facturée (" + c.CodeFacture + ") : elle ne peut plus être annulée en ligne.\n" +
+                       "Contactez notre service commercial.";
+
+            switch (c.AnnulationStatut)
+            {
+                case StatutAnnulation.Demandee:
+                    return "Votre demande d'annulation est en cours d'examen par notre service commercial.";
+                case StatutAnnulation.Acceptee:
+                    return "Votre demande d'annulation est acceptée : la commande sera annulée dès que la " +
+                           "marchandise aura été remise en stock.";
+                case StatutAnnulation.Refusee:
+                    return "Votre demande d'annulation a été refusée" +
+                           (string.IsNullOrEmpty(c.AnnulationReponse) ? "" : " : " + c.AnnulationReponse) +
+                           ".\nContactez notre service commercial.";
+            }
+
+            switch (c.Statut)
+            {
+                case StatutCommande.EnCoursLivraison:
+                    return "Votre commande est en cours de livraison : elle ne peut plus être annulée en ligne.\n" +
+                           "Vous pouvez refuser le colis auprès du livreur.";
+                case StatutCommande.Livree:
+                    return "Votre commande est livrée : pour un retour, contactez notre service commercial.";
+                default:
+                    return "Cette commande ne peut plus être annulée (elle est « " + c.LibelleStatut + " »).";
+            }
         }
 
         private void Facture(bool pdf)

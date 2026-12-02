@@ -55,6 +55,34 @@ namespace Models
         public const string Client = "CLIENT";
     }
 
+    /// <summary>
+    /// Demande d'annulation d'une commande en préparation ou prête (CK_Commande_AnnulationStatut).
+    /// DEMANDEE (par le client) → ACCEPTEE (par le commercial, attente de remise en rayon) ou REFUSEE.
+    /// </summary>
+    public static class StatutAnnulation
+    {
+        public const string Demandee = "DEMANDEE";
+        public const string Acceptee = "ACCEPTEE";
+        public const string Refusee = "REFUSEE";
+
+        /// <summary>Demande en cours : la commande ne doit plus avancer (préparation, livraison).</summary>
+        public static bool Bloquante(string statut)
+        {
+            return statut == Demandee || statut == Acceptee;
+        }
+
+        public static string Libelle(string statut)
+        {
+            switch (statut)
+            {
+                case Demandee: return "Annulation demandée";
+                case Acceptee: return "Annulation acceptée (remise en stock à confirmer)";
+                case Refusee: return "Annulation refusée";
+                default: return "";
+            }
+        }
+    }
+
     /// <summary>Statuts d'une livraison (CK_Livraison_Statut).</summary>
     public static class StatutLivraison
     {

@@ -73,6 +73,7 @@ namespace GestionCommande
             yield return E("VENTES", "Commandes", () => new ListeCommandesForm(), Permission.CommandesConsulter);
             yield return E("VENTES", "Nouvelle commande", () => new CommandeForm(), Permission.CommandesCreer);
             yield return E("VENTES", "Commandes à valider", () => new ValidationCommandesForm(), Permission.CommandesValider);
+            yield return E("VENTES", "Demandes d'annulation", () => new DemandesAnnulationForm(), Permission.CommandesAnnuler);
             yield return E("VENTES", "Clients", () => new GestionClientForm(), Permission.ClientsConsulter);
 
             yield return E("STOCK", "Produits", () => new GestionArticleForm(), Permission.ProduitsConsulter);

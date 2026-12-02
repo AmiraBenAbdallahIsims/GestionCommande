@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using Controllers;
+using Controllers.Securite;
 using Models;
 using Models.Dto;
 using Views;
@@ -53,19 +54,26 @@ namespace GestionCommande
             txtClient.SetBounds(160, 70, 380, 25);
             txtClient.ReadOnly = true;
             Controls.Add(txtClient);
-            Controls.Add(Ui.CreerBouton("Changer de client", 555, 67, 160, ChangerClient));
+            // Un CLIENT modifie sa propre commande : client et remise imposés.
+            bool modeClient = Session.EstConnecte && Session.Utilisateur.CodeRole == CodesRole.Client;
+
+            if (!modeClient)
+                Controls.Add(Ui.CreerBouton("Changer de client", 555, 67, 160, ChangerClient));
 
             Controls.Add(Ui.CreerLabel("Adresse de livraison :", 20, 108));
             txtAdresse.SetBounds(160, 108, 555, 25);
             txtAdresse.MaxLength = 250;
             Controls.Add(txtAdresse);
 
-            Controls.Add(Ui.CreerLabel("Remise (%) :", 730, 108));
             numRemise.SetBounds(820, 108, 60, 25);
             numRemise.DecimalPlaces = 2;
             numRemise.Maximum = 100;
             numRemise.ValueChanged += (s, e) => ActualiserTotal();
-            Controls.Add(numRemise);
+            if (!modeClient)
+            {
+                Controls.Add(Ui.CreerLabel("Remise (%) :", 730, 108));
+                Controls.Add(numRemise);
+            }
 
             // Lignes
             Controls.Add(Ui.CreerBouton("Ajouter un article", 20, 148, 160, AjouterArticle));

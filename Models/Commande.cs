@@ -63,6 +63,14 @@ public partial class Commande
 
     public decimal RemisePourcent { get; set; }
 
+    public string AnnulationStatut { get; set; }
+
+    public Nullable<System.DateTime> AnnulationDemandeLe { get; set; }
+
+    public string AnnulationMotif { get; set; }
+
+    public string AnnulationReponse { get; set; }
+
 
 
     [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView

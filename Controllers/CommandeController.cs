@@ -23,6 +23,9 @@ namespace Controllers
     {
         private static readonly CultureInfo Fr = new CultureInfo("fr-FR");
 
+        /// <summary>Motif tracé pour toute commande créée ou modifiée par un client.</summary>
+        private const string MotifCommandeClient = "commande passée par le client, à confirmer par un commercial";
+
         // ==================================================================
         // Création
         // ==================================================================
@@ -55,6 +58,10 @@ namespace Controllers
                 Dictionary<int, Article> articles = ChargerArticles(ctx, quantites.Keys);
                 List<string> motifs = ControleAutomatique(ctx, articles, quantites,
                     articles.ToDictionary(a => a.Key, a => a.Value.StockActuel), remisePourcent);
+
+                // Une commande passée par un client n'est jamais validée automatiquement.
+                if (origine == OrigineCommande.Client)
+                    motifs.Insert(0, MotifCommandeClient);
 
                 var commande = new Commande
                 {
@@ -174,9 +181,7 @@ namespace Controllers
                     throw new BusinessException("Cette commande est déjà annulée.");
 
                 if (commande.Statut != StatutCommande.EnAttenteValidation && commande.Statut != StatutCommande.Validee)
-                    throw new BusinessException(
-                        "Annulation impossible : la commande est « " + StatutCommande.Libelle(commande.Statut) +
-                        " ». Une commande peut être annulée tant qu'elle n'est pas en préparation.");
+                    throw new BusinessException(MessageAnnulationImpossible(commande.Statut));
 
                 if (EstFacturee(ctx, numeroCommande))
                     throw new BusinessException("Une commande facturée ne peut pas être annulée.");
@@ -190,6 +195,178 @@ namespace Controllers
                 ctx.Sauvegarder();
                 transaction.Commit();
             }
+        }
+
+        /// <summary>Explique pourquoi l'annulation directe est refusée et ce qu'il reste possible de faire.</summary>
+        private static string MessageAnnulationImpossible(string statut)
+        {
+            string libelle = "la commande est « " + StatutCommande.Libelle(statut) + " »";
+
+            switch (statut)
+            {
+                case StatutCommande.EnPreparation:
+                case StatutCommande.Prete:
+                    return "Annulation directe impossible : " + libelle + ". Le client peut déposer une " +
+                           "demande d'annulation, que le service commercial accepte ou refuse.";
+                case StatutCommande.EnCoursLivraison:
+                    return "Annulation impossible : " + libelle + ". La marchandise est chez le livreur : " +
+                           "le client peut refuser le colis à la livraison.";
+                case StatutCommande.Livree:
+                    return "Annulation impossible : " + libelle + ". Un retour de marchandise doit être " +
+                           "traité par le service commercial (avoir).";
+                default:
+                    return "Annulation impossible : " + libelle + ".";
+            }
+        }
+
+        // ==================================================================
+        // Demande d'annulation (commande EN_PREPARATION ou PRETE)
+        //   CLIENT : demande (motif obligatoire)
+        //   COMMERCIAL : accepte ou refuse
+        //   RESPONSABLE_STOCK : confirme la remise en rayon → stock réintégré, ANNULEE
+        // Tant qu'une demande est DEMANDEE ou ACCEPTEE, la commande n'avance plus.
+        // ==================================================================
+
+        /// <summary>Le client demande l'annulation de sa commande en préparation ou prête.</summary>
+        public void DemanderAnnulation(int numeroCommande, string motif)
+        {
+            Autorisation.Exiger(Permission.EspaceClient);
+            string m = Verification.Requis(motif, "Le motif de la demande d'annulation", 250);
+
+            using (var ctx = ContexteFactory.Creer())
+            {
+                Commande commande = ChargerCommande(ctx, numeroCommande, avecLignes: false);
+                VerifierProprietaireClient(commande);
+
+                if (commande.Statut != StatutCommande.EnPreparation && commande.Statut != StatutCommande.Prete)
+                    throw new BusinessException(
+                        commande.Statut == StatutCommande.EnAttenteValidation || commande.Statut == StatutCommande.Validee
+                            ? "Cette commande n'est pas encore en préparation : vous pouvez l'annuler directement."
+                            : MessageAnnulationImpossible(commande.Statut));
+
+                if (EstFacturee(ctx, numeroCommande))
+                    throw new BusinessException(
+                        "Cette commande est facturée : contactez notre service commercial (un avoir est nécessaire).");
+
+                if (StatutAnnulation.Bloquante(commande.AnnulationStatut))
+                    throw new BusinessException("Une demande d'annulation est déjà en cours pour cette commande.");
+
+                if (commande.AnnulationStatut == StatutAnnulation.Refusee)
+                    throw new BusinessException(
+                        "Votre précédente demande d'annulation a été refusée" +
+                        (string.IsNullOrEmpty(commande.AnnulationReponse) ? "" : " (" + commande.AnnulationReponse + ")") +
+                        ". Contactez notre service commercial.");
+
+                commande.AnnulationStatut = StatutAnnulation.Demandee;
+                commande.AnnulationDemandeLe = DateTime.Now;
+                commande.AnnulationMotif = m;
+                commande.AnnulationReponse = null;
+                WorkflowCommande.TracerEvenement(commande, "Demande d'annulation du client : " + m);
+
+                ctx.Sauvegarder();
+            }
+        }
+
+        /// <summary>Demandes d'annulation en attente de décision du commercial.</summary>
+        public List<CommandeResume> GetDemandesAnnulation()
+        {
+            Autorisation.Exiger(Permission.CommandesAnnuler);
+
+            using (var ctx = ContexteFactory.Creer())
+            {
+                return Projeter(ctx.Commandes.AsNoTracking()
+                    .Where(c => c.AnnulationStatut == StatutAnnulation.Demandee)
+                    .OrderBy(c => c.AnnulationDemandeLe)).ToList();
+            }
+        }
+
+        /// <summary>
+        /// Le commercial accepte : la préparation est suspendue, le responsable stock
+        /// doit confirmer la remise en rayon pour que la commande soit annulée.
+        /// </summary>
+        public void AccepterAnnulation(int numeroCommande)
+        {
+            Autorisation.Exiger(Permission.CommandesAnnuler);
+
+            using (var ctx = ContexteFactory.Creer())
+            {
+                Commande commande = ChargerDemande(ctx, numeroCommande);
+
+                if (EstFacturee(ctx, numeroCommande))
+                    throw new BusinessException(
+                        "La commande a été facturée entre-temps : l'annulation doit passer par un avoir (comptabilité).");
+
+                commande.AnnulationStatut = StatutAnnulation.Acceptee;
+                WorkflowCommande.TracerEvenement(commande,
+                    "Demande d'annulation acceptée : remise en rayon à confirmer par le stock");
+
+                ctx.Sauvegarder();
+            }
+        }
+
+        /// <summary>Le commercial refuse (motif obligatoire) : la commande reprend son cours.</summary>
+        public void RefuserAnnulation(int numeroCommande, string motif)
+        {
+            Autorisation.Exiger(Permission.CommandesAnnuler);
+            string m = Verification.Requis(motif, "Le motif du refus", 250);
+
+            using (var ctx = ContexteFactory.Creer())
+            {
+                Commande commande = ChargerDemande(ctx, numeroCommande);
+
+                commande.AnnulationStatut = StatutAnnulation.Refusee;
+                commande.AnnulationReponse = m;
+                WorkflowCommande.TracerEvenement(commande, "Demande d'annulation refusée : " + m);
+
+                ctx.Sauvegarder();
+            }
+        }
+
+        /// <summary>
+        /// Le responsable stock confirme que la marchandise est remise en rayon :
+        /// stock réintégré et commande ANNULEE, en une transaction.
+        /// </summary>
+        public void ConfirmerRemiseEnStock(int numeroCommande)
+        {
+            Autorisation.Exiger(Permission.CommandesPreparer);
+
+            using (var ctx = ContexteFactory.Creer())
+            using (var transaction = ctx.Database.BeginTransaction())
+            {
+                Commande commande = ChargerCommande(ctx, numeroCommande, avecLignes: true);
+
+                if (commande.AnnulationStatut != StatutAnnulation.Acceptee)
+                    throw new BusinessException("Aucune annulation acceptée n'attend de remise en stock pour cette commande.");
+
+                if (commande.Statut != StatutCommande.EnPreparation && commande.Statut != StatutCommande.Prete)
+                    throw new BusinessException(
+                        "La commande est « " + StatutCommande.Libelle(commande.Statut) + " » : remise en stock impossible.");
+
+                if (EstFacturee(ctx, numeroCommande))
+                    throw new BusinessException(
+                        "La commande a été facturée entre-temps : l'annulation doit passer par un avoir (comptabilité).");
+
+                ReintegrerStock(ctx, commande, "Annulation demandée par le client, commande n° " + numeroCommande);
+                WorkflowCommande.ChangerStatut(ctx, commande, StatutCommande.Annulee,
+                    "Annulation à la demande du client (marchandise remise en rayon) : " + commande.AnnulationMotif);
+
+                ctx.Sauvegarder();
+                transaction.Commit();
+            }
+        }
+
+        private static Commande ChargerDemande(GestionCommandeEntities ctx, int numeroCommande)
+        {
+            Commande commande = ChargerCommande(ctx, numeroCommande, avecLignes: false);
+
+            if (commande.AnnulationStatut != StatutAnnulation.Demandee)
+                throw new BusinessException("Aucune demande d'annulation en attente pour cette commande.");
+
+            if (commande.Statut != StatutCommande.EnPreparation && commande.Statut != StatutCommande.Prete)
+                throw new BusinessException(
+                    "La commande est désormais « " + StatutCommande.Libelle(commande.Statut) + " » : la demande ne peut plus être traitée.");
+
+            return commande;
         }
 
         // ==================================================================
@@ -213,6 +390,12 @@ namespace Controllers
             using (var ctx = ContexteFactory.Creer())
             {
                 Commande commande = ChargerCommande(ctx, numeroCommande, avecLignes: false);
+
+                if (StatutAnnulation.Bloquante(commande.AnnulationStatut))
+                    throw new BusinessException(
+                        "Préparation suspendue : " + StatutAnnulation.Libelle(commande.AnnulationStatut).ToLower() +
+                        ". Attendez la décision du commercial ou confirmez la remise en stock.");
+
                 WorkflowCommande.ChangerStatut(ctx, commande, nouveau, motif);
                 ctx.Sauvegarder();
             }
@@ -231,7 +414,7 @@ namespace Controllers
         public ResultatCommande ModifierCommande(int numeroCommande, int codeClient, string adresseLivraison,
                                                  List<LigneCommande> lignes, decimal? remisePourcent = null)
         {
-            Autorisation.Exiger(Permission.CommandesModifier);
+            Autorisation.ExigerUneDe(Permission.CommandesModifier, Permission.EspaceClient);
 
             if (codeClient <= 0)
                 throw new BusinessException("Veuillez sélectionner un client.");
@@ -249,6 +432,7 @@ namespace Controllers
             using (var transaction = ctx.Database.BeginTransaction())
             {
                 Commande commande = ChargerCommande(ctx, numeroCommande, avecLignes: true);
+                VerifierDroitModificationClient(commande, codeClient, remisePourcent);
 
                 if (commande.Statut != StatutCommande.EnAttenteValidation && commande.Statut != StatutCommande.Validee)
                     throw new BusinessException(
@@ -273,6 +457,11 @@ namespace Controllers
 
                 List<string> motifs = ControleAutomatique(ctx, articles, nouvelles, disponible, remise,
                     prixFiges: commande.LigneCommandes.ToDictionary(l => l.CodeArticle, l => l.PrixUnitaire));
+
+                // Modifiée par le client : retour chez le commercial (stock retenu réintégré).
+                if (Session.Utilisateur.CodeRole == CodesRole.Client)
+                    motifs.Insert(0, MotifCommandeClient);
+
                 bool seraValidee = motifs.Count == 0;
                 string motifMouvement = "Modification de la commande n° " + numeroCommande;
 
@@ -514,6 +703,24 @@ namespace Controllers
                 throw new AccesRefuseException("Cette commande ne vous appartient pas.");
         }
 
+        /// <summary>
+        /// Un CLIENT ne modifie que ses propres commandes, sans changer de client
+        /// ni de remise (la remise est une décision commerciale).
+        /// </summary>
+        private static void VerifierDroitModificationClient(Commande commande, int codeClient, decimal? remise)
+        {
+            if (Session.Utilisateur.CodeRole != CodesRole.Client)
+                return;
+
+            VerifierProprietaireClient(commande);
+
+            if (codeClient != commande.CodeClient)
+                throw new AccesRefuseException("Vous ne pouvez pas attribuer votre commande à un autre client.");
+
+            if (remise.HasValue && remise.Value != commande.RemisePourcent)
+                throw new AccesRefuseException("Un client ne peut pas modifier la remise.");
+        }
+
         private static void ExigerStatut(Commande commande, string attendu, string action)
         {
             if (commande.Statut != attendu)
@@ -667,7 +874,10 @@ namespace Controllers
                           * (1 - c.RemisePourcent / 100m),
                 CodeFacture = c.Factures.Select(f => f.CodeFacture).FirstOrDefault(),
                 StatutLivraison = c.Livraisons.OrderByDescending(l => l.IdLivraison)
-                                   .Select(l => l.Statut).FirstOrDefault()
+                                   .Select(l => l.Statut).FirstOrDefault(),
+                AnnulationStatut = c.AnnulationStatut,
+                AnnulationMotif = c.AnnulationMotif,
+                AnnulationReponse = c.AnnulationReponse
             });
         }
     }

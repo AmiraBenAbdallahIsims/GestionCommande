@@ -116,6 +116,9 @@
     <Compile Include="Forms\Commandes\ValidationCommandesForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\Commandes\DemandesAnnulationForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Forms\Facturation\ComptabiliteForm.cs">
       <SubType>Form</SubType>
     </Compile>

@@ -39,6 +39,19 @@ namespace Controllers
             }
         }
 
+        /// <summary>Fiche client du CLIENT connecté (null si son compte n'est pas encore relié à une fiche).</summary>
+        public Client GetMaFiche()
+        {
+            Autorisation.Exiger(Permission.EspaceClient);
+
+            int? code = Session.Utilisateur.CodeClient;
+            if (code == null)
+                return null;
+
+            using (var ctx = ContexteFactory.Creer())
+                return ctx.Clients.AsNoTracking().FirstOrDefault(c => c.CodeClient == code.Value);
+        }
+
         public void Ajouter(Client c)
         {
             Autorisation.Exiger(Permission.ClientsGerer);

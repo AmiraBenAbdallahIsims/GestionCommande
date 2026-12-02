@@ -29,6 +29,12 @@ namespace Models.Dto
         public string CodeFacture { get; set; }
         public string StatutLivraison { get; set; }
         public string LibelleLivraison => StatutLivraison == null ? "" : Models.StatutLivraison.Libelle(StatutLivraison);
+
+        /// <summary>Demande d'annulation (null = aucune).</summary>
+        public string AnnulationStatut { get; set; }
+        public string AnnulationMotif { get; set; }
+        public string AnnulationReponse { get; set; }
+        public string LibelleAnnulation => StatutAnnulation.Libelle(AnnulationStatut);
     }
 
     /// <summary>Résultat de la création (ou modification) d'une commande.</summary>

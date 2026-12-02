@@ -7,8 +7,10 @@ SQL Server, Entity Framework 6 (Database First).
 
 1. Exécuter, dans l'ordre, les scripts de `Database/` sur votre base `GestionCommande`
    (tous idempotents, uniquement des ajouts, sans perte de données) :
+   0. `00_Schema_Initial.sql` (crée la base et les tables de départ si elles n'existent pas)
    1. `01_Evolution_Stock_Facturation.sql`
    2. `02_Evolution_ERP.sql`
+   3. `03_Demande_Annulation.sql`
 2. Adapter `data source` dans `GestionCommande/App.config` (chaîne `GestionCommandeEntities`).
 3. Lancer l'application et se connecter avec le compte administrateur initial :
    **admin@erp.local / Admin@2026** (changement de mot de passe obligatoire à la 1re connexion).
@@ -40,6 +42,17 @@ EN_ATTENTE_VALIDATION / VALIDEE ─► ANNULEE (commercial ou client propriétai
 
 - **Exceptionnelle** si montant HT > seuil (5 000 DT par défaut), remise > seuil (10 %) ou stock
   insuffisant. Seuils dans la table `ParametreValidation`, modifiables par l'ADMIN.
+- **Commande passée ou modifiée par un CLIENT** : toujours EN_ATTENTE_VALIDATION, quel que soit le
+  contrôle automatique ; un commercial la valide ou la refuse. Si le client modifie une commande
+  déjà validée (pas encore en préparation), elle repasse en attente et son stock est réintégré.
+- **Annulation par le client** selon le statut (jamais si la commande est facturée : avoir) :
+
+  | Statut | Client | Suite |
+  |---|---|---|
+  | EN_ATTENTE_VALIDATION, VALIDEE | Annulation directe | Stock réintégré si validée |
+  | EN_PREPARATION, PRETE | **Demande** d'annulation (motif obligatoire) | Préparation et livraison suspendues ; le COMMERCIAL accepte ou refuse (motif) ; si acceptée, le RESPONSABLE_STOCK confirme la remise en rayon → stock réintégré, ANNULEE |
+  | EN_COURS_LIVRAISON | Refusée | Refus du colis auprès du livreur → échec puis retour (logistique) |
+  | LIVREE | Refusée | Retour de marchandise (service commercial) |
 - **Stock retiré au passage à VALIDEE**, de façon atomique (pas de survente, pas de double sortie) ;
   réintégré en cas d'annulation ou de retour.
 - Transitions centralisées dans `Controllers/Workflow/WorkflowCommande.cs` ; chaque changement est

@@ -27,14 +27,49 @@ namespace GestionCommande
         private DataGridView grille;
         private Label lblTotal;
 
+        // Mode CLIENT : commande pour lui-même uniquement, sans remise.
+        private readonly bool modeClient =
+            Session.EstConnecte && Session.Utilisateur.CodeRole == CodesRole.Client;
+        private Client ficheClient;
+
         public CommandeForm()
         {
             ConstruireInterface();
+
+            if (modeClient)
+                Load += (s, e) => ChargerFicheClient();
+        }
+
+        /// <summary>Mode client : le client est imposé et son adresse proposée.</summary>
+        private void ChargerFicheClient()
+        {
+            try
+            {
+                ficheClient = new ClientController().GetMaFiche();
+            }
+            catch (Exception ex)
+            {
+                Ui.Erreur(this, "Chargement de votre fiche client impossible", ex);
+            }
+
+            if (ficheClient == null)
+            {
+                MessageBox.Show(this,
+                    "Votre compte n'est pas encore relié à une fiche client.\n" +
+                    "Contactez notre service commercial pour pouvoir commander.",
+                    "Commande impossible", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Close();
+                return;
+            }
+
+            clientSelectionne = ficheClient;
+            txtClient.Text = ficheClient.NomComplet;
+            txtAdresse.Text = ficheClient.Adresse;
         }
 
         private void ConstruireInterface()
         {
-            Text = "Gestion des commandes";
+            Text = modeClient ? "Nouvelle commande" : "Gestion des commandes";
             Size = new Size(900, 650);
             StartPosition = FormStartPosition.CenterScreen;
             MinimumSize = new Size(800, 550);
@@ -61,9 +96,10 @@ namespace GestionCommande
 
             Controls.Add(txtClient);
 
-            AjouterBouton(
-                "Choisir client", 515, 70, 130,
-                BtnChoisirClient_Click);
+            if (!modeClient)
+                AjouterBouton(
+                    "Choisir client", 515, 70, 130,
+                    BtnChoisirClient_Click);
 
             if (Autorisation.Peut(Permission.ClientsGerer))
                 AjouterBouton(
@@ -121,12 +157,16 @@ namespace GestionCommande
                 BtnAjouterLigne_Click);
 
             // Remise commerciale (%) : au-delà du seuil, la commande passe en validation manuelle.
-            AjouterLabel("Remise (%) :", 520, 210);
+            // Un client ne peut pas appliquer de remise : champ masqué (valeur 0).
             numRemise.SetBounds(610, 207, 80, 25);
             numRemise.DecimalPlaces = 2;
             numRemise.Maximum = 100;
             numRemise.ValueChanged += (s, e) => CalculerTotal();
-            Controls.Add(numRemise);
+            if (!modeClient)
+            {
+                AjouterLabel("Remise (%) :", 520, 210);
+                Controls.Add(numRemise);
+            }
 
             // Tableau des articles commandés
             grille = new DataGridView
@@ -416,11 +456,22 @@ namespace GestionCommande
                 else
                 {
                     MessageBox.Show(
-                        "Commande n° " + resultat.NumeroCommande + " enregistrée : elle doit être validée manuellement.\n\n" +
-                        "Raison : " + string.Join(" ; ", resultat.MotifsValidation) + "\n\n" +
-                        "Elle apparaît dans la file « Commandes à valider » d'un commercial (ou de l'administrateur " +
-                        "si vous en êtes le créateur).",
+                        modeClient
+                            ? "Votre commande n° " + resultat.NumeroCommande + " est enregistrée.\n\n" +
+                              "Elle sera examinée par notre service commercial avant d'être confirmée."
+                            : "Commande n° " + resultat.NumeroCommande + " enregistrée : elle doit être validée manuellement.\n\n" +
+                              "Raison : " + string.Join(" ; ", resultat.MotifsValidation) + "\n\n" +
+                              "Elle apparaît dans la file « Commandes à valider » d'un commercial (ou de l'administrateur " +
+                              "si vous en êtes le créateur).",
                         "Validation requise", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+
+                if (modeClient)
+                {
+                    // Retour à l'espace client, qui rafraîchit sa liste.
+                    DialogResult = DialogResult.OK;
+                    Close();
+                    return;
                 }
 
                 // Réinitialiser le formulaire
