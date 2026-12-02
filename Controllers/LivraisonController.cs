@@ -19,6 +19,8 @@ namespace Controllers
     /// - LIVREUR : ne voit et ne met à jour QUE ses livraisons (EN_COURS, LIVREE, ECHEC).
     /// Échec : la commande redevient PRETE (replanification possible).
     /// Retour : stock réintégré, commande ANNULEE.
+    /// Bon de livraison : émis automatiquement à la planification (même transaction),
+    /// réceptionné à la confirmation, clos (NON_LIVRE) en cas d'échec.
     /// </summary>
     public class LivraisonController
     {
@@ -104,6 +106,9 @@ namespace Controllers
                 WorkflowCommande.ChangerStatut(ctx, commande, StatutCommande.EnCoursLivraison,
                     "Livraison planifiée le " + datePlanifiee.ToString("dd/MM/yyyy"));
 
+                // Bon de livraison émis dans la même transaction : pas de livraison sans bon.
+                BonLivraisonOperations.Emettre(ctx, livraison);
+
                 ctx.Sauvegarder();
                 transaction.Commit();
                 return livraison.IdLivraison;
@@ -175,9 +180,24 @@ namespace Controllers
             MettreAJourParLivreur(idLivraison, StatutLivraison.EnCours, null);
         }
 
+        /// <summary>
+        /// Confirmation sans saisie de réception : possible seulement si la livraison n'a pas
+        /// de bon (livraisons antérieures) ou si le client a déjà confirmé électroniquement.
+        /// </summary>
         public void Confirmer(int idLivraison, string commentaire)
         {
             MettreAJourParLivreur(idLivraison, StatutLivraison.Livree, commentaire);
+        }
+
+        /// <summary>
+        /// Confirmation avec le bon papier signé : enregistre le réceptionnaire, la date
+        /// et les quantités livrées (réception complète), puis passe la livraison et la
+        /// commande en LIVREE, le tout dans une transaction.
+        /// </summary>
+        public void ConfirmerAvecReception(int idLivraison, string nomRecepteur, string commentaire)
+        {
+            string nom = Verification.Requis(nomRecepteur, "Le nom du réceptionnaire", 150);
+            MettreAJourParLivreur(idLivraison, StatutLivraison.Livree, commentaire, nom);
         }
 
         /// <summary>Échec de livraison : commentaire obligatoire, la commande redevient prête.</summary>
@@ -187,7 +207,8 @@ namespace Controllers
             MettreAJourParLivreur(idLivraison, StatutLivraison.Echec, commentaire);
         }
 
-        private void MettreAJourParLivreur(int idLivraison, string nouveau, string commentaire)
+        private void MettreAJourParLivreur(int idLivraison, string nouveau, string commentaire,
+                                           string nomRecepteur = null)
         {
             Autorisation.Exiger(Permission.LivraisonsEffectuer);
             string c = Verification.Facultatif(commentaire, "Le commentaire", 500);
@@ -209,11 +230,13 @@ namespace Controllers
 
                 if (nouveau == StatutLivraison.Livree)
                 {
+                    EnregistrerReceptionBon(ctx, livraison, nomRecepteur, c);
                     livraison.DateLivraison = DateTime.Now;
                     WorkflowCommande.ChangerStatut(ctx, commande, StatutCommande.Livree, "Livraison confirmée");
                 }
                 else if (nouveau == StatutLivraison.Echec)
                 {
+                    BonLivraisonOperations.MarquerNonLivre(ctx, livraison.IdLivraison);
                     WorkflowCommande.ChangerStatut(ctx, commande, StatutCommande.Prete, "Échec de livraison : " + c);
                 }
 
@@ -273,7 +296,9 @@ namespace Controllers
                         Statut = l.Statut,
                         Commentaire = l.Commentaire,
                         DateLivraison = l.DateLivraison,
-                        NombreArticles = l.Commande.LigneCommandes.Sum(x => (int?)x.Quantite) ?? 0
+                        NombreArticles = l.Commande.LigneCommandes.Sum(x => (int?)x.Quantite) ?? 0,
+                        NumeroBon = l.BonLivraisons.Select(b => b.NumeroBon).FirstOrDefault(),
+                        IdBonLivraison = l.BonLivraisons.Select(b => (int?)b.IdBonLivraison).FirstOrDefault()
                     })
                     .ToList();
             }
@@ -342,7 +367,31 @@ namespace Controllers
             Tracer(livraison, ancien, nouveau, commentaire);
         }
 
-        private static void Tracer(Livraison livraison, string ancien, string nouveau, string commentaire)
+        /// <summary>
+        /// Réception du bon à la confirmation : le réceptionnaire est obligatoire, sauf si le
+        /// client a déjà confirmé électroniquement ou si la livraison n'a pas de bon.
+        /// </summary>
+        private static void EnregistrerReceptionBon(GestionCommandeEntities ctx, Livraison livraison,
+                                                    string nomRecepteur, string commentaire)
+        {
+            BonLivraison bon = ctx.BonLivraisons.Include(b => b.LigneBonLivraisons)
+                .FirstOrDefault(b => b.IdLivraison == livraison.IdLivraison);
+
+            if (bon == null || bon.Statut == StatutBonLivraison.Receptionne)
+                return;
+
+            if (nomRecepteur == null)
+                throw new BusinessException(
+                    "Indiquez le nom de la personne qui a réceptionné la marchandise et signé le bon " +
+                    bon.NumeroBon + ".");
+
+            BonLivraisonOperations.ConfirmerReception(bon, nomRecepteur, commentaire, ModeConfirmationBon.Signature);
+            Tracer(livraison, livraison.Statut, livraison.Statut,
+                "Bon " + bon.NumeroBon + " signé par " + nomRecepteur);
+        }
+
+        /// <summary>Ajoute une ligne à l'historique de la livraison (aussi utilisé pour les bons).</summary>
+        internal static void Tracer(Livraison livraison, string ancien, string nouveau, string commentaire)
         {
             livraison.HistoriqueLivraisons.Add(new HistoriqueLivraison
             {

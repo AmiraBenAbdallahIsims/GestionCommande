@@ -3,12 +3,17 @@
 ERP de gestion commerciale et opérationnelle — Windows Forms, .NET Framework 4.7.2,
 SQL Server, Entity Framework 6 (Database First).
 
+> Comprendre le code : **[ARCHITECTURE.md](ARCHITECTURE.md)** (couches, modules, rôle de chaque
+> fichier) · **[ROLES.md](ROLES.md)** (chaque rôle : actions, fichiers, code, liens entre rôles) ·
+> **[Database/RELATIONS.md](Database/RELATIONS.md)** (tables, relations, diagramme de classes).
+
 ## Mise en route (membres de l'équipe)
 
 1. Exécuter, dans l'ordre, les scripts de `Database/` sur votre base `GestionCommande`
    (tous idempotents, uniquement des ajouts, sans perte de données) :
    1. `01_Evolution_Stock_Facturation.sql`
    2. `02_Evolution_ERP.sql`
+   3. `03_Bon_Livraison.sql` (bons de livraison clients)
 2. Adapter `data source` dans `GestionCommande/App.config` (chaîne `GestionCommandeEntities`).
 3. Lancer l'application et se connecter avec le compte administrateur initial :
    **admin@erp.local / Admin@2026** (changement de mot de passe obligatoire à la 1re connexion).
@@ -21,8 +26,8 @@ SQL Server, Entity Framework 6 (Database First).
 | ADMIN | Comptes et rôles, seuils de validation, statistiques, fournisseurs, prix de vente, validation des commandes créées par un commercial |
 | COMMERCIAL | Clients, création / modification des commandes, validation ou refus (motif) des commandes des autres, statistiques |
 | RESPONSABLE_STOCK | Produits (hors prix), stock et inventaires, fournisseurs, réceptions de marchandise, préparation des commandes |
-| RESPONSABLE_LOGISTIQUE | Planification des livraisons, affectation des livreurs, retours |
-| LIVREUR | Ses livraisons uniquement : démarrer, confirmer, signaler un échec (commentaire) |
+| RESPONSABLE_LOGISTIQUE | Planification des livraisons, affectation des livreurs, retours, bons de livraison |
+| LIVREUR | Ses livraisons uniquement : bon de livraison, démarrer, confirmer (réceptionnaire), signaler un échec (commentaire) |
 | COMPTABLE | Factures, paiements clients, paiements et avances fournisseurs, soldes fournisseurs |
 | CLIENT | Inscription publique ; voit uniquement ses commandes, livraisons et factures |
 
@@ -45,6 +50,18 @@ EN_ATTENTE_VALIDATION / VALIDEE ─► ANNULEE (commercial ou client propriétai
 - Transitions centralisées dans `Controllers/Workflow/WorkflowCommande.cs` ; chaque changement est
   historisé (qui, quand, ancien / nouveau statut, motif).
 - Facture possible dès VALIDEE ; une commande facturée n'est plus modifiable ni annulable.
+
+## Bons de livraison
+
+- **Émis automatiquement** quand la logistique planifie une livraison (même transaction) :
+  numéro `BL-AAAA-NNNNN` généré par SQL Server, copie figée du client, de l'adresse et des articles.
+- Le livreur le consulte et l'imprime (PDF) avant le départ. À la livraison, il saisit le **nom
+  du réceptionnaire** qui a signé le bon (mode `SIGNATURE`) ; ou le client confirme lui-même la
+  réception depuis son espace (mode `ELECTRONIQUE`). Réception complète uniquement.
+- Échec de livraison : le bon passe `NON_LIVRE` ; la replanification émet un nouveau bon.
+- Consultation (lecture seule) : ADMIN, COMMERCIAL, RESPONSABLE_STOCK, RESPONSABLE_LOGISTIQUE,
+  COMPTABLE ; le livreur ne voit que ses bons, le client que ceux de ses commandes.
+- Logo facultatif : clé `Societe.Logo` dans `GestionCommande/App.config`.
 
 ## Approvisionnement et fournisseurs
 
@@ -113,14 +130,15 @@ Affichage centralisé : `Ui.Erreur` (accès refusé, avertissement métier ou er
 | `ClientController`, `CategorieController`, `ArticleController` | Référentiels |
 | `CommandeController` | Création avec contrôle automatique, validation / refus, préparation, modification, annulation |
 | `StockController` | Entrées, sorties, inventaire, historique des mouvements |
-| `LivraisonController` | Planification, livreur, échec, retour, historique |
+| `LivraisonController` | Planification (+ émission du bon), livreur, réception, échec, retour, historique |
+| `BonLivraisonController` | Bons de livraison : consultation filtrée par rôle, recherche, émission manuelle, confirmation électronique du client |
 | `FactureController` | Facture depuis une commande, paiements clients, statut de paiement |
 | `FournisseurController`, `AchatController` | Fournisseurs, réceptions (entrée de stock), paiements et avances, soldes |
 | `StatistiquesController` | Indicateurs et données des graphiques |
 | `ParametresApplication.cs` | Société et timbre fiscal lus dans `App.config` (en-tête des factures) |
 | `Securite/` | `MotDePasse` (PBKDF2), `Session` (utilisateur connecté), `Autorisation` (matrice rôle → permissions) |
 | `Workflow/WorkflowCommande.cs` | Transitions de statut autorisées et historique |
-| `Internal/` | `ContexteExtensions` (enregistrement + traduction des erreurs SQL), `StockOperations` (mise à jour atomique du stock), `Verification` (contrôles de saisie) |
+| `Internal/` | `ContexteExtensions` (enregistrement + traduction des erreurs SQL), `StockOperations` (mise à jour atomique du stock), `BonLivraisonOperations` (émission, réception, clôture des bons), `Verification` (contrôles de saisie) |
 | `Exceptions/` | Voir ci-dessus |
 
 **GestionCommande** — application WinForms
@@ -135,7 +153,7 @@ Affichage centralisé : `Ui.Erreur` (accès refusé, avertissement métier ou er
 | `CommandeForm.cs` | Saisie d'une nouvelle commande |
 | `GestionClientForm.cs`, `GestionArticleForm.cs` | Clients, produits |
 | `Forms/Stock` | Stock, historique des mouvements, préparation des commandes |
-| `Forms/Logistique` | Planification des livraisons, « Mes livraisons » du livreur |
+| `Forms/Logistique` | Planification des livraisons, « Mes livraisons » du livreur, bons de livraison (liste, détail, impression PDF) |
 | `Forms/Facturation` | Factures, impression, comptabilité (paiements) |
 | `Forms/Achats` | Fournisseurs (fiche financière), réceptions |
 | `Forms/Admin` | Utilisateurs, seuils |
@@ -144,7 +162,8 @@ Affichage centralisé : `Ui.Erreur` (accès refusé, avertissement métier ou er
 
 **Views** — `SelectionClientForm`, `SelectionArticleForm` : dialogues de recherche réutilisés par les écrans de commande.
 
-**Database** — `01_…` puis `02_…` : scripts de migration idempotents.
+**Database** — `01_…`, `02_…` puis `03_…` : scripts de migration idempotents.
+[`Database/RELATIONS.md`](Database/RELATIONS.md) : tables, relations, cardinalités et diagramme de classes.
 
 ## Mettre à jour le modèle EF après une évolution de la base
 

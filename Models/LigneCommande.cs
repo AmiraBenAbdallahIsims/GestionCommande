@@ -18,6 +18,15 @@ using System;
 public partial class LigneCommande
 {
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors")]
+    public LigneCommande()
+    {
+
+        this.LigneBonLivraisons = new HashSet<LigneBonLivraison>();
+
+    }
+
+
     public int NumeroCommande { get; set; }
 
     public int CodeArticle { get; set; }
@@ -33,6 +42,11 @@ public partial class LigneCommande
 
     [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
     public virtual Commande Commande { get; set; }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual ICollection<LigneBonLivraison> LigneBonLivraisons { get; set; }
 
 }
 

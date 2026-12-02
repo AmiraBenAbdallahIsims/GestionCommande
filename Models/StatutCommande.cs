@@ -80,6 +80,50 @@ namespace Models
         }
     }
 
+    /// <summary>Statuts d'un bon de livraison client (CK_BonLivraison_Statut).</summary>
+    public static class StatutBonLivraison
+    {
+        /// <summary>Émis à la planification, remis au livreur avant le départ.</summary>
+        public const string Emis = "EMIS";
+        /// <summary>Réception confirmée (signature papier ou confirmation électronique).</summary>
+        public const string Receptionne = "RECEPTIONNE";
+        /// <summary>La livraison a échoué : le bon est clos, un nouveau bon sera émis à la replanification.</summary>
+        public const string NonLivre = "NON_LIVRE";
+
+        public static readonly string[] Tous = { Emis, Receptionne, NonLivre };
+
+        public static string Libelle(string statut)
+        {
+            switch (statut)
+            {
+                case Emis: return "Émis";
+                case Receptionne: return "Réceptionné";
+                case NonLivre: return "Non livré";
+                default: return statut;
+            }
+        }
+    }
+
+    /// <summary>Mode de confirmation de la réception d'un bon (CK_BonLivraison_Mode).</summary>
+    public static class ModeConfirmationBon
+    {
+        /// <summary>Bon papier signé, saisi par le livreur.</summary>
+        public const string Signature = "SIGNATURE";
+        /// <summary>Confirmation par le client depuis son espace.</summary>
+        public const string Electronique = "ELECTRONIQUE";
+
+        public static string Libelle(string mode)
+        {
+            switch (mode)
+            {
+                case Signature: return "Signature papier";
+                case Electronique: return "Confirmation électronique";
+                case null: return "";
+                default: return mode;
+            }
+        }
+    }
+
     /// <summary>Statut de paiement d'une facture client (CK_Facture_StatutPaiement).</summary>
     public static class StatutPaiementFacture
     {

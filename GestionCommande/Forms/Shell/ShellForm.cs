@@ -86,6 +86,7 @@ namespace GestionCommande
 
             yield return E("LOGISTIQUE", "Livraisons", () => new LivraisonsForm(), Permission.LivraisonsConsulter);
             yield return E("LOGISTIQUE", "Mes livraisons", () => new MesLivraisonsForm(), Permission.LivraisonsEffectuer);
+            yield return E("LOGISTIQUE", "Bons de livraison", () => new BonsLivraisonForm(), Permission.BonsLivraisonConsulter);
 
             yield return E("FINANCE", "À facturer / impayés", () => new ComptabiliteForm(), Permission.FacturesGerer);
             yield return E("FINANCE", "Factures", () => new ListeFacturesForm(), Permission.FacturesConsulter);

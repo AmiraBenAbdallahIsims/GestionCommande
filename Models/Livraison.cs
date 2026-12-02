@@ -26,6 +26,8 @@ public partial class Livraison
 
         this.HistoriqueLivraisons = new HashSet<HistoriqueLivraison>();
 
+        this.BonLivraisons = new HashSet<BonLivraison>();
+
     }
 
 
@@ -64,6 +66,11 @@ public partial class Livraison
 
     [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
     public virtual ICollection<HistoriqueLivraison> HistoriqueLivraisons { get; set; }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual ICollection<BonLivraison> BonLivraisons { get; set; }
 
 }
 

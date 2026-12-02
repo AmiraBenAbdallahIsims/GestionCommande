@@ -13,6 +13,8 @@ namespace GestionCommande
     /// <summary>
     /// RESPONSABLE_LOGISTIQUE : commandes prêtes à planifier (affectation d'un livreur)
     /// et suivi des livraisons (réaffectation, retours après échec, historique).
+    /// Bon de livraison : émis automatiquement à la planification ; le bouton « Bon de
+    /// livraison » l'émet pour une livraison antérieure qui n'en a pas, sinon l'ouvre.
     /// </summary>
     public class LivraisonsForm : Form
     {
@@ -50,7 +52,8 @@ namespace GestionCommande
             Ui.Colonne(suivi, "Client", "Client", 170);
             Ui.Colonne(suivi, "Livreur", "Livreur", 150);
             Ui.Colonne(suivi, "LibelleStatut", "Statut", 100);
-            Ui.Colonne(suivi, "Commentaire", "Commentaire", 260);
+            Ui.Colonne(suivi, "NumeroBon", "Bon de livraison", 120);
+            Ui.Colonne(suivi, "Commentaire", "Commentaire", 240);
             suivi.CellFormatting += (s, e) =>
             {
                 if (e.RowIndex >= 0 && suivi.Columns[e.ColumnIndex].Name == "LibelleStatut" &&
@@ -74,6 +77,7 @@ namespace GestionCommande
                 Theme.BoutonDanger(retour); // opération sensible : annule la commande
                 boutons.Add(retour);
             }
+            boutons.Add(Composants.Bouton("Bon de livraison", (s, e) => BonLivraison(), 140));
             boutons.Add(Composants.Bouton("Historique", (s, e) => Historique(), 110));
             boutons.Add(Composants.Bouton("Actualiser", (s, e) => Charger(), 110));
             var actions = Composants.BarreActions(boutons.ToArray());
@@ -112,9 +116,13 @@ namespace GestionCommande
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 try
                 {
-                    controller.Planifier(c.NumeroCommande, d.IdLivreur, d.DatePrevue, d.Adresse);
+                    int idLivraison = controller.Planifier(c.NumeroCommande, d.IdLivreur, d.DatePrevue, d.Adresse);
+                    int? idBon = new BonLivraisonController().GetIdParLivraison(idLivraison);
                     Ui.Info(this, "Livraison de la commande n° " + c.NumeroCommande + " planifiée le " +
-                                  d.DatePrevue.ToString("dd/MM/yyyy") + ".");
+                                  d.DatePrevue.ToString("dd/MM/yyyy") + ".\nLe bon de livraison a été émis : " +
+                                  "le livreur peut le consulter et l'imprimer avant son départ.");
+                    if (idBon.HasValue && Ui.Confirmer(this, "Afficher le bon de livraison maintenant ?"))
+                        BonLivraisonDetailForm.Ouvrir(this, idBon.Value);
                 }
                 catch (Exception ex) { Ui.Erreur(this, "Planification impossible", ex); }
             }
@@ -153,6 +161,36 @@ namespace GestionCommande
             }
             catch (Exception ex) { Ui.Erreur(this, "Retour impossible", ex); }
             Charger();
+        }
+
+        /// <summary>Ouvre le bon de la livraison choisie, ou l'émet s'il n'existe pas encore.</summary>
+        private void BonLivraison()
+        {
+            if (!(suivi.CurrentRow?.DataBoundItem is LivraisonResume l)) return;
+
+            try
+            {
+                if (l.IdBonLivraison.HasValue)
+                {
+                    BonLivraisonDetailForm.Ouvrir(this, l.IdBonLivraison.Value);
+                    return;
+                }
+
+                if (!peutPlanifier)
+                {
+                    Ui.Info(this, "Aucun bon de livraison n'a été émis pour la livraison n° " + l.IdLivraison + ".");
+                    return;
+                }
+
+                if (!Ui.Confirmer(this, "Aucun bon n'existe pour la livraison n° " + l.IdLivraison +
+                                        ".\nGénérer le bon de livraison maintenant ?"))
+                    return;
+
+                int idBon = new BonLivraisonController().Generer(l.IdLivraison);
+                Charger();
+                BonLivraisonDetailForm.Ouvrir(this, idBon);
+            }
+            catch (Exception ex) { Ui.Erreur(this, "Bon de livraison indisponible", ex); }
         }
 
         private void Historique()

@@ -60,6 +60,8 @@ public partial class GestionCommandeEntities : DbContext
 
     public virtual DbSet<Article> Articles { get; set; }
 
+    public virtual DbSet<BonLivraison> BonLivraisons { get; set; }
+
     public virtual DbSet<Categorie> Categories { get; set; }
 
     public virtual DbSet<Client> Clients { get; set; }
@@ -75,6 +77,8 @@ public partial class GestionCommandeEntities : DbContext
     public virtual DbSet<HistoriqueLivraison> HistoriqueLivraisons { get; set; }
 
     public virtual DbSet<HistoriqueStatutCommande> HistoriqueStatutCommandes { get; set; }
+
+    public virtual DbSet<LigneBonLivraison> LigneBonLivraisons { get; set; }
 
     public virtual DbSet<LigneCommande> LigneCommandes { get; set; }
 

@@ -51,6 +51,7 @@
          incorporées dans DataAccess.dll (res://*/GestionCommandeModel.*). -->
     <EntityDeploy Include="GestionCommandeModel.edmx">
       <Generator>EntityModelCodeGenerator</Generator>
+      <LastGenOutput>GestionCommandeModel.Designer.cs</LastGenOutput>
     </EntityDeploy>
     <None Include="GestionCommandeModel.Context.tt">
       <Generator>TextTemplatingFileGenerator</Generator>
@@ -63,6 +64,11 @@
       <DependentUpon>GestionCommandeModel.Context.tt</DependentUpon>
     </Compile>
     <Compile Include="ContexteFactory.cs" />
+    <Compile Include="GestionCommandeModel.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>GestionCommandeModel.edmx</DependentUpon>
+    </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

@@ -55,6 +55,7 @@
     <Compile Include="CommandeController.cs" />
     <Compile Include="AchatController.cs" />
     <Compile Include="AuthController.cs" />
+    <Compile Include="BonLivraisonController.cs" />
     <Compile Include="FournisseurController.cs" />
     <Compile Include="LivraisonController.cs" />
     <Compile Include="ParametreController.cs" />
@@ -71,6 +72,7 @@
     <Compile Include="Exceptions\StockInsuffisantException.cs" />
     <Compile Include="Exceptions\TransitionInvalideException.cs" />
     <Compile Include="FactureController.cs" />
+    <Compile Include="Internal\BonLivraisonOperations.cs" />
     <Compile Include="Internal\ContexteExtensions.cs" />
     <Compile Include="Internal\StockOperations.cs" />
     <Compile Include="Internal\Verification.cs" />

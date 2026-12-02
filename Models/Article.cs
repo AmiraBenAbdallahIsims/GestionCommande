@@ -34,6 +34,8 @@ public partial class Article
 
         this.DetailAchats = new HashSet<DetailAchat>();
 
+        this.LigneBonLivraisons = new HashSet<LigneBonLivraison>();
+
     }
 
 
@@ -75,6 +77,11 @@ public partial class Article
 
     [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
     public virtual ICollection<DetailAchat> DetailAchats { get; set; }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+
+    [System.ComponentModel.Browsable(false)] // masque la navigation dans les DataGridView
+    public virtual ICollection<LigneBonLivraison> LigneBonLivraisons { get; set; }
 
 }
 
