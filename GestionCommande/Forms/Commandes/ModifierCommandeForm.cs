@@ -170,6 +170,7 @@ namespace GestionCommande
         {
             using (var form = new SelectionClientForm())
             {
+                Theme.Appliquer(form); // même style que le reste de l'ERP
                 if (form.ShowDialog(this) == DialogResult.OK && form.ClientSelectionne != null)
                 {
                     codeClient = form.ClientSelectionne.CodeClient;

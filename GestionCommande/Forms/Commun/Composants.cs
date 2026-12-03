@@ -126,11 +126,17 @@ namespace GestionCommande
         /// <summary>Barre d'actions alignée à gauche (boutons).</summary>
         public static FlowLayoutPanel BarreActions(params Button[] boutons)
         {
-            var barre = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(0, 4, 0, 6), BackColor = Color.Transparent };
+            // AutoSize : si les boutons ne tiennent pas sur une ligne (petite fenêtre),
+            // la barre s'agrandit au lieu de masquer ceux qui passent à la ligne.
+            var barre = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top, Height = 46, Padding = new Padding(0, 4, 0, 4), BackColor = Color.Transparent,
+                AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true
+            };
             foreach (var b in boutons)
             {
                 b.Height = 34;
-                b.Margin = new Padding(0, 0, 8, 0);
+                b.Margin = new Padding(0, 0, 8, 6);
                 barre.Controls.Add(b);
             }
             return barre;
@@ -141,6 +147,108 @@ namespace GestionCommande
             var b = new Button { Text = texte, Width = largeur, Height = 34 };
             b.Click += action;
             return b;
+        }
+
+        // ------------------------------------------------------------------ icônes, pastilles, en-têtes
+
+        /// <summary>Glyphes de la police d'icônes Windows (Segoe MDL2 Assets).</summary>
+        public static class Glyphe
+        {
+            public const string Personne = "";
+            public const string Email = "";
+            public const string Role = "";
+            public const string Cadenas = "";
+            public const string Fiche = "";
+            public const string Argent = "";
+            public const string Remise = "";
+            public const string Stock = "";
+            public const string Info = "";
+            public const string Valide = "";
+            public const string Erreur = "";
+            public const string Horloge = "";
+        }
+
+        private static readonly bool IconesDisponibles = PoliceInstallee("Segoe MDL2 Assets");
+
+        private static bool PoliceInstallee(string nom)
+        {
+            using (var polices = new System.Drawing.Text.InstalledFontCollection())
+                foreach (var f in polices.Families)
+                    if (f.Name == nom) return true;
+            return false;
+        }
+
+        /// <summary>Icône ronde : glyphe dans la couleur donnée sur fond clair de la même couleur.</summary>
+        public static Control Icone(string glyphe, Color couleur, int taille = 36)
+        {
+            var icone = new Panel { Size = new Size(taille, taille), BackColor = Color.Transparent, Margin = new Padding(0) };
+            var police = IconesDisponibles ? new Font("Segoe MDL2 Assets", taille * 0.36f) : Theme.PoliceGras;
+            icone.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using (var fond = new SolidBrush(Theme.Eclaircir(couleur, 0.12f)))
+                    e.Graphics.FillEllipse(fond, 0, 0, taille - 1, taille - 1);
+                TextRenderer.DrawText(e.Graphics, IconesDisponibles ? glyphe : "•", police,
+                    new Rectangle(0, 0, taille, taille), couleur,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            };
+            icone.Disposed += (s, e) => { if (IconesDisponibles) police.Dispose(); };
+            return icone;
+        }
+
+        /// <summary>Pastille d'état (même rendu que les statuts des grilles). Texte et couleur modifiables ensuite.</summary>
+        public static Label Pastille(string texte, Color couleur)
+        {
+            var pastille = new Label { AutoSize = false, Height = 24, BackColor = Color.Transparent, Tag = couleur, Margin = new Padding(0) };
+            void Redimensionner() => pastille.Width = Theme.LargeurPastille(pastille.Text);
+            pastille.TextChanged += (s, e) => { Redimensionner(); pastille.Invalidate(); };
+            pastille.Text = texte;
+            Redimensionner();
+            pastille.Paint += (s, e) =>
+            {
+                e.Graphics.Clear(pastille.Parent?.BackColor ?? Theme.Surface);
+                if (!string.IsNullOrEmpty(pastille.Text))
+                    Theme.DessinerPastille(e.Graphics, new Rectangle(0, 1, pastille.Width - 1, pastille.Height - 3),
+                                           pastille.Text, (Color)pastille.Tag);
+            };
+            return pastille;
+        }
+
+        public static void ChangerPastille(Label pastille, string texte, Color couleur)
+        {
+            pastille.Tag = couleur;
+            pastille.Text = texte;
+            pastille.Invalidate();
+        }
+
+        /// <summary>
+        /// Après un placement manuel des cartes, retire la barre de défilement devenue inutile
+        /// (AutoScroll agrandit la zone mais ne la réduit pas seul). Vrai si la zone a été réinitialisée :
+        /// l'appelant replace alors ses contrôles.
+        /// </summary>
+        public static bool AjusterDefilement(ScrollableControl zone, int basContenu)
+        {
+            if (basContenu > zone.ClientSize.Height || !zone.VerticalScroll.Visible)
+                return false;
+            zone.AutoScroll = false;
+            zone.AutoScroll = true;
+            return true;
+        }
+
+        /// <summary>En-tête de page : titre et courte description.</summary>
+        public static Panel EnTetePage(string titre, string description)
+        {
+            // Description sur deux lignes au plus : elle se replie en petite fenêtre au lieu d'être coupée.
+            var entete = new Panel { Dock = DockStyle.Top, Height = 78, BackColor = Color.Transparent };
+            var lblDescription = new Label
+            {
+                Text = description, ForeColor = Theme.TexteSecondaire, Dock = DockStyle.Top,
+                AutoSize = false, Height = 42, AutoEllipsis = true
+            };
+            var lblTitre = new Label { Text = titre, Font = Theme.PoliceSousTitre, ForeColor = Theme.Texte, Dock = DockStyle.Top, Height = 30 };
+            entete.Controls.Add(lblDescription);
+            entete.Controls.Add(lblTitre);
+            return entete;
         }
 
         /// <summary>Message affiché dans une grille vide.</summary>

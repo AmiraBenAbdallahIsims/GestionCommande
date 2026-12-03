@@ -38,31 +38,36 @@ namespace GestionCommande
             Controls.Add(Ui.CreerTitre("HISTORIQUE DES MOUVEMENTS"));
 
             Controls.Add(Ui.CreerLabel("Article :", 20, 65));
-            cmbArticle.SetBounds(85, 65, 260, 25);
+            // Filtres resserrés : la ligne tient dans la page même en petite fenêtre (le bouton
+            // Rechercher sortait de l'écran). La liste déroulante reste large à l'ouverture.
+            cmbArticle.SetBounds(85, 65, 180, 25);
+            cmbArticle.DropDownWidth = 320;
             cmbArticle.DropDownStyle = ComboBoxStyle.DropDownList;
             Controls.Add(cmbArticle);
 
-            Controls.Add(Ui.CreerLabel("Type :", 360, 65));
-            cmbType.SetBounds(410, 65, 130, 25);
+            Controls.Add(Ui.CreerLabel("Type :", 280, 65));
+            cmbType.SetBounds(325, 65, 120, 25);
             cmbType.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbType.Items.AddRange(new object[] { "Tous", "Entrée", "Sortie", "Ajustement" });
             cmbType.SelectedIndex = 0;
             Controls.Add(cmbType);
 
-            Controls.Add(Ui.CreerLabel("Du :", 555, 65));
-            dtpDu.SetBounds(590, 65, 120, 25);
+            Controls.Add(Ui.CreerLabel("Du :", 460, 65));
+            dtpDu.SetBounds(495, 65, 110, 25);
             dtpDu.Format = DateTimePickerFormat.Short;
             dtpDu.Value = DateTime.Today.AddDays(-30);
             Controls.Add(dtpDu);
 
-            Controls.Add(Ui.CreerLabel("Au :", 720, 65));
-            dtpAu.SetBounds(755, 65, 120, 25);
+            Controls.Add(Ui.CreerLabel("Au :", 615, 65));
+            dtpAu.SetBounds(650, 65, 110, 25);
             dtpAu.Format = DateTimePickerFormat.Short;
             Controls.Add(dtpAu);
 
-            Controls.Add(Ui.CreerBouton("Rechercher", 890, 62, 120, (s, e) => Rechercher()));
+            Controls.Add(Ui.CreerBouton("Rechercher", 775, 62, 110, (s, e) => Rechercher()));
 
-            grille.SetBounds(20, 105, 990, 420);
+            // Largeur calculée sur la fenêtre (et non fixée à 990) : avec l'ancrage, la grille
+            // garde ensuite la même marge à droite quelle que soit la taille de la fenêtre.
+            grille.SetBounds(20, 105, ClientSize.Width - 40, ClientSize.Height - 105 - 60);
             grille.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             Ui.Colonne(grille, "DateMouvement", "Date", 140, "dd/MM/yyyy HH:mm");
             Ui.Colonne(grille, "DesignationArticle", "Article", 230);
@@ -76,11 +81,11 @@ namespace GestionCommande
             grille.CellFormatting += Grille_CellFormatting;
             Controls.Add(grille);
 
-            lblResume.SetBounds(20, 540, 700, 20);
+            lblResume.SetBounds(20, ClientSize.Height - 45, 700, 20);
             lblResume.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             Controls.Add(lblResume);
 
-            var btnFermer = Ui.CreerBouton("Fermer", 890, 535, 120, (s, e) => Close());
+            var btnFermer = Ui.CreerBouton("Fermer", ClientSize.Width - 140, ClientSize.Height - 50, 120, (s, e) => Close());
             btnFermer.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             Controls.Add(btnFermer);
 

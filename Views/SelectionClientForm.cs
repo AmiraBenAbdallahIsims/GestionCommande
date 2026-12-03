@@ -27,8 +27,16 @@ namespace Views
             grille.MultiSelect = false;
             grille.SelectionMode =
                 DataGridViewSelectionMode.FullRowSelect;
-            grille.AutoGenerateColumns = true;
+            // Colonnes explicites : la génération automatique affichait aussi les
+            // identifiants techniques et les objets liés (commandes, factures...).
+            grille.AutoGenerateColumns = false;
             grille.AllowUserToAddRows = false;
+            grille.RowHeadersVisible = false;
+            Colonne("CodeClient", "Code", 60);
+            Colonne("Nom", "Nom", 150);
+            Colonne("Prenom", "Prénom", 150);
+            Colonne("Telephone", "Téléphone", 110);
+            Colonne("Email", "Email", 200);
 
             btnChoisir.Text = "Choisir ce client";
             btnChoisir.Dock = DockStyle.Bottom;
@@ -41,6 +49,19 @@ namespace Views
             Controls.Add(btnChoisir);
 
             Load += ChargerClients;
+        }
+
+        /// <summary>Colonne liée à une propriété ; aDroite pour les nombres (titre aligné comme la valeur).</summary>
+        private void Colonne(string propriete, string titre, int largeur, string format = null, bool aDroite = false)
+        {
+            var c = new DataGridViewTextBoxColumn { DataPropertyName = propriete, Name = propriete, HeaderText = titre, Width = largeur };
+            if (format != null) c.DefaultCellStyle.Format = format;
+            if (aDroite)
+            {
+                c.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                c.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+            }
+            grille.Columns.Add(c);
         }
 
         private void ChargerClients(object sender, EventArgs e)

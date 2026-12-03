@@ -200,9 +200,9 @@ namespace GestionCommande
             lblTotal = new Label
             {
                 Text = "Total : 0,00 DT",
-                Font = new Font("Arial", 12, FontStyle.Bold),
+                Font = new Font("Segoe UI Semibold", 12f),
                 AutoSize = true,
-                Location = new Point(25, 520),
+                Location = new Point(25, 516),
                 Anchor = AnchorStyles.Bottom | AnchorStyles.Left
             };
 
@@ -212,17 +212,19 @@ namespace GestionCommande
             lignes.ListChanged += (s, e) => CalculerTotal();
 
             // Boutons du bas
+            // Ancrés en bas comme la grille et le total : ils suivent la taille de la
+            // fenêtre au lieu d'être recouverts par le total.
             AjouterBouton(
                 "Supprimer ligne", 25, 555, 150,
-                BtnSupprimerLigne_Click);
+                BtnSupprimerLigne_Click).Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
 
             AjouterBouton(
-                "Enregistrer commande", 480, 555, 190,
-                BtnEnregistrer_Click);
+                "Enregistrer commande", 535, 555, 190,
+                BtnEnregistrer_Click).Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
 
             AjouterBouton(
-                "Fermer", 690, 555, 120,
-                (s, e) => Close());
+                "Fermer", 735, 555, 120,
+                (s, e) => Close()).Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         }
 
         private void AjouterLabel(string texte, int x, int y)
@@ -235,7 +237,7 @@ namespace GestionCommande
             });
         }
 
-        private void AjouterBouton(
+        private Button AjouterBouton(
             string texte,
             int x,
             int y,
@@ -251,6 +253,7 @@ namespace GestionCommande
 
             bouton.Click += action;
             Controls.Add(bouton);
+            return bouton;
         }
 
         // Choisir un client
@@ -260,6 +263,7 @@ namespace GestionCommande
             using (SelectionClientForm form =
                    new SelectionClientForm())
             {
+                Theme.Appliquer(form); // même style que le reste de l'ERP
                 if (form.ShowDialog(this) == DialogResult.OK)
                 {
                     clientSelectionne = form.ClientSelectionne;
@@ -287,6 +291,7 @@ namespace GestionCommande
             using (SelectionArticleForm form =
                    new SelectionArticleForm())
             {
+                Theme.Appliquer(form); // même style que le reste de l'ERP
                 if (form.ShowDialog(this) == DialogResult.OK)
                 {
                     articleSelectionne = form.ArticleSelectionne;

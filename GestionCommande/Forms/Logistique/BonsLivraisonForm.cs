@@ -69,14 +69,14 @@ namespace GestionCommande
             // --- Grille
             grille.Dock = DockStyle.Fill;
             Ui.Colonne(grille, "NumeroBon", "N° du bon", 120);
-            Ui.Colonne(grille, "DateEmission", "Émis le", 120, "dd/MM/yyyy HH:mm");
+            Ui.Colonne(grille, "DateEmission", "Émis le", 110, "dd/MM/yy HH:mm");
             Ui.Colonne(grille, "NumeroCommande", "Commande", 80, null, true);
             Ui.Colonne(grille, "NomClient", "Client", 160);
             Ui.Colonne(grille, "Livreur", "Livreur", 140);
             Ui.Colonne(grille, "DatePlanifiee", "Date prévue", 95, "dd/MM/yyyy");
-            Ui.Colonne(grille, "LibelleStatut", "Statut du bon", 105);
+            Ui.Colonne(grille, "LibelleStatut", "Statut", 105);
             Ui.Colonne(grille, "LibelleStatutLivraison", "Livraison", 90);
-            Ui.Colonne(grille, "DateReception", "Reçu le", 120, "dd/MM/yyyy HH:mm");
+            Ui.Colonne(grille, "DateReception", "Reçu le", 110, "dd/MM/yy HH:mm");
             Ui.Colonne(grille, "NomRecepteur", "Réceptionnaire", 140);
             Ui.Colonne(grille, "NombreArticles", "Articles", 65, "N0", true);
             grille.CellFormatting += (s, e) =>

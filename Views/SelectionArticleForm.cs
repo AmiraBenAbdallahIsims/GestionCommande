@@ -27,8 +27,16 @@ namespace Views
             grille.MultiSelect = false;
             grille.SelectionMode =
                 DataGridViewSelectionMode.FullRowSelect;
-            grille.AutoGenerateColumns = true;
+            // Colonnes explicites : la génération automatique affichait aussi les
+            // identifiants techniques et les objets liés (catégorie, fournisseur, lignes...).
+            grille.AutoGenerateColumns = false;
             grille.AllowUserToAddRows = false;
+            grille.RowHeadersVisible = false;
+            Colonne("CodeArticle", "Code", 60);
+            Colonne("Designation", "Désignation", 260);
+            Colonne("NomCategorie", "Catégorie", 140);
+            Colonne("PrixUnitaire", "Prix HT", 100, "N2", true);
+            Colonne("StockActuel", "Stock", 80, "N0", true);
 
             btnChoisir.Text = "Choisir cet article";
             btnChoisir.Dock = DockStyle.Bottom;
@@ -41,6 +49,19 @@ namespace Views
             Controls.Add(btnChoisir);
 
             Load += ChargerArticles;
+        }
+
+        /// <summary>Colonne liée à une propriété ; aDroite pour les nombres (titre aligné comme la valeur).</summary>
+        private void Colonne(string propriete, string titre, int largeur, string format = null, bool aDroite = false)
+        {
+            var c = new DataGridViewTextBoxColumn { DataPropertyName = propriete, Name = propriete, HeaderText = titre, Width = largeur };
+            if (format != null) c.DefaultCellStyle.Format = format;
+            if (aDroite)
+            {
+                c.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                c.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+            }
+            grille.Columns.Add(c);
         }
 
         private void ChargerArticles(object sender, EventArgs e)

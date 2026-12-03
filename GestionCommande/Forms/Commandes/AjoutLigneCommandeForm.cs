@@ -70,6 +70,7 @@ namespace GestionCommande
         {
             using (var form = new SelectionArticleForm())
             {
+                Theme.Appliquer(form); // même style que le reste de l'ERP
                 if (form.ShowDialog(this) != DialogResult.OK || form.ArticleSelectionne == null)
                     return;
 

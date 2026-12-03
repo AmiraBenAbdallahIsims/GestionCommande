@@ -66,9 +66,12 @@ namespace GestionCommande
                 boutons.Add(Composants.Bouton("Fiche financière", (s, e) => OuvrirFiche(), 150));
 
             var actions = Composants.BarreActions(boutons.ToArray());
-            actions.Controls.Add(new Label { Text = "Rechercher :", AutoSize = true, Margin = new Padding(16, 10, 0, 0) });
-            actions.Controls.Add(txtRecherche);
-            actions.Controls.Add(cmbStatut);
+            // Libellé, zone de recherche et filtre restent groupés si la barre passe à la ligne.
+            var recherche = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0), BackColor = Color.Transparent };
+            recherche.Controls.Add(new Label { Text = "Rechercher :", AutoSize = true, Margin = new Padding(16, 10, 0, 0) });
+            recherche.Controls.Add(txtRecherche);
+            recherche.Controls.Add(cmbStatut);
+            actions.Controls.Add(recherche);
 
             Controls.Add(grille);
             Controls.Add(actions);

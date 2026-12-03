@@ -182,9 +182,16 @@ namespace GestionCommande
             g.ColumnHeadersDefaultCellStyle.Font = PoliceGras;
             g.ColumnHeadersDefaultCellStyle.SelectionBackColor = ColorTranslator.FromHtml("#f0f3f7");
             g.ColumnHeadersDefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
-            g.ColumnHeadersHeight = 34;
+            g.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            // Un titre sur une seule ligne : la hauteur d'en-tête est fixe, un titre replié serait coupé.
+            g.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
+            g.ColumnHeadersHeight = 36;
             g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            g.RowTemplate.Height = 30;
+            g.RowTemplate.Height = 32;
+            foreach (DataGridViewRow ligne in g.Rows)
+                ligne.Height = g.RowTemplate.Height;
+            g.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
+            g.ShowCellToolTips = true; // texte complet au survol si une cellule est trop étroite
             g.DefaultCellStyle.Font = Police;
             g.DefaultCellStyle.ForeColor = Texte;
             g.DefaultCellStyle.SelectionBackColor = PrimaireClair;
@@ -195,20 +202,218 @@ namespace GestionCommande
             g.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             g.RowHeadersVisible = false;
 
+            // Le titre suit l'alignement des valeurs : un montant aligné à droite
+            // apparaît sous un titre lui aussi aligné à droite.
+            foreach (DataGridViewColumn c in g.Columns)
+                AlignerEntete(c);
+
             if (!g.AutoGenerateColumns && g.Columns.Count > 0 && g.Tag as string != "largeur-fixe")
             {
                 foreach (DataGridViewColumn c in g.Columns)
                 {
                     c.FillWeight = c.Width;
-                    c.MinimumWidth = System.Math.Min(c.Width, 60);
+                    c.MinimumWidth = LargeurMinimale(c, 0);
                 }
                 g.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+
+                // Après chaque chargement, la largeur minimale suit le contenu affiché.
+                g.DataBindingComplete -= AjusterLargeurs;
+                g.DataBindingComplete += AjusterLargeurs;
+                if (g.Rows.Count > 0) AjusterLargeurs(g, null);
             }
 
             // Ajouté après les gestionnaires de la page : la couleur d'état reste visible
             // sur la ligne sélectionnée.
             g.CellFormatting -= ConserverCouleurSelection;
             g.CellFormatting += ConserverCouleurSelection;
+
+            g.CellPainting -= PeindreBadge;
+            g.CellPainting += PeindreBadge;
+        }
+
+        // ------------------------------------------------------------------ grilles
+
+        /// <summary>Largeur maximale réservée au contenu d'une colonne de texte libre (au-delà : « … » et info-bulle).</summary>
+        private const int LargeurContenuMax = 280;
+
+        private static void AlignerEntete(DataGridViewColumn c)
+        {
+            switch (c.DefaultCellStyle.Alignment)
+            {
+                case DataGridViewContentAlignment.MiddleRight:
+                case DataGridViewContentAlignment.TopRight:
+                case DataGridViewContentAlignment.BottomRight:
+                    c.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+                    break;
+                case DataGridViewContentAlignment.MiddleCenter:
+                case DataGridViewContentAlignment.TopCenter:
+                case DataGridViewContentAlignment.BottomCenter:
+                    c.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                    break;
+            }
+        }
+
+        /// <summary>Le titre entier, et le contenu jusqu'à LargeurContenuMax, doivent tenir dans la colonne.</summary>
+        private static int LargeurMinimale(DataGridViewColumn c, int contenu)
+        {
+            int titre = TextRenderer.MeasureText(c.HeaderText ?? "", PoliceGras).Width + 12;
+            int largeur = System.Math.Max(titre, System.Math.Min(contenu, LargeurContenuMax));
+            return System.Math.Max(largeur, 40);
+        }
+
+        private static void AjusterLargeurs(object sender, DataGridViewBindingCompleteEventArgs e)
+        {
+            var g = (DataGridView)sender;
+            if (g.AutoSizeColumnsMode != DataGridViewAutoSizeColumnsMode.Fill) return;
+
+            var mode = g.Rows.Count > 300 ? DataGridViewAutoSizeColumnMode.DisplayedCellsExceptHeader
+                                          : DataGridViewAutoSizeColumnMode.AllCellsExceptHeader;
+            const int marge = 4;
+            var parContenu = new System.Collections.Generic.List<DataGridViewColumn>();
+            int total = 0;
+            foreach (DataGridViewColumn c in g.Columns)
+            {
+                if (!c.Visible) continue;
+                int contenu = g.Rows.Count == 0 ? 0 : c.GetPreferredWidth(mode, true) + marge;
+                if (EstBadge(c)) contenu += 16;
+                c.MinimumWidth = LargeurMinimale(c, contenu);
+                if (c.MinimumWidth == System.Math.Min(contenu, LargeurContenuMax) && c.MinimumWidth > LargeurMinimale(c, 0))
+                    parContenu.Add(c);
+                total += c.MinimumWidth;
+            }
+
+            // Dépassement de quelques pixels : chaque colonne dimensionnée par son contenu
+            // rend au plus sa marge, ce qui évite une barre de défilement sans couper de texte.
+            bool barreVerticale = false;
+            foreach (Control enfant in g.Controls)
+                if (enfant is VScrollBar v && v.Visible) barreVerticale = true;
+            int excedent = total - (g.ClientSize.Width - (barreVerticale ? SystemInformation.VerticalScrollBarWidth : 0));
+            if (excedent > 0 && excedent <= marge * parContenu.Count)
+                foreach (DataGridViewColumn c in parContenu)
+                {
+                    if (excedent <= 0) break;
+                    int retrait = System.Math.Min(marge, excedent);
+                    c.MinimumWidth -= retrait;
+                    excedent -= retrait;
+                }
+
+            // Une colonne bloquée à son minimum fausse la répartition du mode Fill (débordement
+            // de quelques pixels) : le poids de chaque colonne couvre au moins son minimum.
+            foreach (DataGridViewColumn c in g.Columns)
+                if (c.Visible && c.FillWeight < c.MinimumWidth)
+                    c.FillWeight = c.MinimumWidth;
+        }
+
+        // ------------------------------------------------------------------ badges de statut
+
+        private static readonly Font PoliceBadge = new Font("Segoe UI Semibold", 8.5f);
+
+        /// <summary>Colonnes de statut affichées en pastille colorée.</summary>
+        private static bool EstBadge(DataGridViewColumn c)
+        {
+            string p = c.DataPropertyName ?? "";
+            return p.StartsWith("LibelleStatut") || p == "LibelleLivraison" || p == "LibelleAnnulation" ||
+                   (p == "Actif" && c.HeaderText == "Statut");
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<string, Color> CouleursLibelles = CreerCouleursLibelles();
+
+        private static System.Collections.Generic.Dictionary<string, Color> CreerCouleursLibelles()
+        {
+            var d = new System.Collections.Generic.Dictionary<string, Color>();
+            foreach (string s in StatutCommande.Tous) d[StatutCommande.Libelle(s)] = CouleurStatut(s);
+            foreach (string s in StatutLivraison.Tous) d[StatutLivraison.Libelle(s)] = CouleurLivraison(s);
+            foreach (string s in new[] { StatutPaiementFacture.NonPayee, StatutPaiementFacture.PartiellementPayee, StatutPaiementFacture.Payee,
+                                         StatutPaiementAchat.NonPaye, StatutPaiementAchat.PartiellementPaye, StatutPaiementAchat.Paye })
+            {
+                d[StatutPaiementFacture.Libelle(s)] = CouleurPaiement(s);
+                d[StatutPaiementAchat.Libelle(s)] = CouleurPaiement(s);
+            }
+            d[StatutBonLivraison.Libelle(StatutBonLivraison.Emis)] = PrimaireFonce;
+            d[StatutBonLivraison.Libelle(StatutBonLivraison.Receptionne)] = Succes;
+            d[StatutBonLivraison.Libelle(StatutBonLivraison.NonLivre)] = Danger;
+            d[StatutAnnulation.Libelle(StatutAnnulation.Demandee)] = Attention;
+            d[StatutAnnulation.Libelle(StatutAnnulation.Acceptee)] = Attention;
+            d[StatutAnnulation.Libelle(StatutAnnulation.Refusee)] = Neutre;
+            d["Actif"] = Succes;
+            d["Inactif"] = Neutre;
+            d["Désactivé"] = Neutre;
+            return d;
+        }
+
+        /// <summary>Couleur choisie par la page (CellFormatting) si elle existe, sinon celle du libellé.</summary>
+        private static Color CouleurBadge(string libelle, Color couleurPage)
+        {
+            if (!couleurPage.IsEmpty && couleurPage.ToArgb() != Texte.ToArgb())
+                return couleurPage;
+            return CouleursLibelles.TryGetValue(libelle, out Color c) ? c : Neutre;
+        }
+
+        private static Color Melanger(Color c, Color fond, float partCouleur)
+        {
+            return Color.FromArgb(
+                (int)(c.R * partCouleur + fond.R * (1 - partCouleur)),
+                (int)(c.G * partCouleur + fond.G * (1 - partCouleur)),
+                (int)(c.B * partCouleur + fond.B * (1 - partCouleur)));
+        }
+
+        private static void PeindreBadge(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            var g = (DataGridView)sender;
+            if (!EstBadge(g.Columns[e.ColumnIndex])) return;
+
+            string texte = System.Convert.ToString(e.FormattedValue);
+            if (string.IsNullOrWhiteSpace(texte)) return;
+
+            bool selection = (e.State & DataGridViewElementStates.Selected) != 0;
+            e.PaintBackground(e.CellBounds, selection);
+
+            Color couleur = CouleurBadge(texte, e.CellStyle.ForeColor);
+            int largeur = System.Math.Min(TextRenderer.MeasureText(texte, PoliceBadge).Width + 14, e.CellBounds.Width - 12);
+            var pastille = new Rectangle(e.CellBounds.X + 6, e.CellBounds.Y + (e.CellBounds.Height - 22) / 2, largeur, 22);
+            DessinerPastille(e.Graphics, pastille, texte, couleur);
+            e.Handled = true;
+        }
+
+        /// <summary>Pastille arrondie : fond clair de la couleur d'état, texte dans la couleur d'état.</summary>
+        public static void DessinerPastille(Graphics gr, Rectangle pastille, string texte, Color couleur)
+        {
+            var ancien = gr.SmoothingMode;
+            gr.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var chemin = Arrondi(pastille, pastille.Height / 2))
+            using (var fond = new SolidBrush(Melanger(couleur, Color.White, 0.13f)))
+            using (var bord = new Pen(Melanger(couleur, Color.White, 0.30f)))
+            {
+                gr.FillPath(fond, chemin);
+                gr.DrawPath(bord, chemin);
+            }
+            gr.SmoothingMode = ancien;
+            TextRenderer.DrawText(gr, texte, PoliceBadge, pastille, couleur,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+        }
+
+        /// <summary>Largeur nécessaire à une pastille pour ce texte.</summary>
+        public static int LargeurPastille(string texte)
+        {
+            return TextRenderer.MeasureText(texte ?? "", PoliceBadge).Width + 18;
+        }
+
+        public static Color Eclaircir(Color c, float partCouleur)
+        {
+            return Melanger(c, Color.White, partCouleur);
+        }
+
+        internal static System.Drawing.Drawing2D.GraphicsPath Arrondi(Rectangle r, int rayon)
+        {
+            int d = rayon * 2;
+            var p = new System.Drawing.Drawing2D.GraphicsPath();
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
         }
 
         private static void ConserverCouleurSelection(object sender, DataGridViewCellFormattingEventArgs e)

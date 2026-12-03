@@ -83,10 +83,19 @@ namespace GestionCommande
             cmbFournisseur.DropDownStyle = ComboBoxStyle.DropDownList;
             Controls.Add(cmbFournisseur);
 
-            AjouterBouton("Ajouter", 20, 150, AjouterArticle).Visible = peutGerer;
-            AjouterBouton("Modifier", 145, 150, ModifierArticle).Visible = peutGerer || peutModifierPrix;
-            AjouterBouton("Supprimer", 270, 150, SupprimerArticle).Visible = peutGerer;
-            AjouterBouton("Vider", 395, 150, (s, e) => ViderChamps()).Visible = peutGerer || peutModifierPrix;
+            // Boutons sur leur propre ligne, sous les champs (ils masquaient « Fournisseur »),
+            // placés côte à côte : seuls ceux autorisés pour le rôle sont créés.
+            int xBouton = 20;
+            void Action(string texte, EventHandler action, bool autorise)
+            {
+                if (!autorise) return;
+                AjouterBouton(texte, xBouton, 188, action);
+                xBouton += 122;
+            }
+            Action("Ajouter", AjouterArticle, peutGerer);
+            Action("Modifier", ModifierArticle, peutGerer || peutModifierPrix);
+            Action("Supprimer", SupprimerArticle, peutGerer);
+            Action("Vider", (s, e) => ViderChamps(), peutGerer || peutModifierPrix);
 
             // Champs modifiables selon le rôle : le prix de vente n'est fixé qu'à la
             // création (ProduitsGerer) ou modifié par l'administrateur (ProduitsModifierPrix).
@@ -94,7 +103,7 @@ namespace GestionCommande
                 c.Enabled = peutGerer;
             numPrix.Enabled = peutGerer || peutModifierPrix;
 
-            grille.SetBounds(20, 200, 790, 300);
+            grille.SetBounds(20, 236, 790, 264);
             grille.Anchor = AnchorStyles.Top | AnchorStyles.Bottom |
                             AnchorStyles.Left | AnchorStyles.Right;
             grille.ReadOnly = true;

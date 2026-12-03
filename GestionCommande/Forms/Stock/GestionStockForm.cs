@@ -94,9 +94,13 @@ namespace GestionCommande
             groupe.Controls.Add(Ui.CreerLabel("Motif * :", 15, 102));
             txtMotif.SetBounds(110, 102, 595, 25);
             txtMotif.MaxLength = 250;
+            // Motif et bouton suivent la largeur du cadre : le bouton n'est plus coupé en petite fenêtre.
+            txtMotif.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             groupe.Controls.Add(txtMotif);
 
-            groupe.Controls.Add(Ui.CreerBouton("Enregistrer le mouvement", 725, 98, 200, EnregistrerMouvement));
+            var btnEnregistrer = Ui.CreerBouton("Enregistrer le mouvement", 725, 98, 200, EnregistrerMouvement);
+            btnEnregistrer.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            groupe.Controls.Add(btnEnregistrer);
 
             // Mouvements manuels : RESPONSABLE_STOCK uniquement (contrôlé aussi côté métier).
             groupe.Enabled = Autorisation.Peut(Permission.StockGerer);

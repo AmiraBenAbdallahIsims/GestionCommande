@@ -112,7 +112,11 @@ namespace GestionCommande
             }
 
             if (aDroite)
+            {
+                // Valeur et titre alignés du même côté : le chiffre reste sous son titre.
                 colonne.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                colonne.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+            }
 
             grille.Columns.Add(colonne);
             return colonne;
