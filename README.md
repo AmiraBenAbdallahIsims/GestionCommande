@@ -3,9 +3,14 @@
 ERP de gestion commerciale et opérationnelle — Windows Forms, .NET Framework 4.7.2,
 SQL Server, Entity Framework 6 (Database First).
 
+> Présentation du projet (titre, architecture, suivi) : **[PRESENTATION_PROJET.md](PRESENTATION_PROJET.md)** ·
+> besoins fonctionnels de chaque rôle : **[BESOINS_FONCTIONNELS.md](BESOINS_FONCTIONNELS.md)**.
+>
 > Comprendre le code : **[ARCHITECTURE.md](ARCHITECTURE.md)** (couches, modules, rôle de chaque
 > fichier) · **[ROLES.md](ROLES.md)** (chaque rôle : actions, fichiers, code, liens entre rôles) ·
-> **[Database/RELATIONS.md](Database/RELATIONS.md)** (tables, relations, diagramme de classes).
+> **[Database/RELATIONS.md](Database/RELATIONS.md)** (tables, relations, diagramme de classes) ·
+> **[DIAGRAMME_CLASSES.md](DIAGRAMME_CLASSES.md)** (relations entre toutes les classes : modèle
+> métier et architecture applicative).
 
 ## Mise en route (membres de l'équipe)
 

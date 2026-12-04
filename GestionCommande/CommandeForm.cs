@@ -22,6 +22,8 @@ namespace GestionCommande
         private TextBox txtClient;
         private TextBox txtAdresse;
         private TextBox txtArticle;
+        private Label lblDisponibilite;   // « Disponible » / « Stock épuisé » devant l'article choisi
+        private Button btnAjouter;
         private NumericUpDown numQuantite;
         private readonly NumericUpDown numRemise = new NumericUpDown();
         private DataGridView grille;
@@ -123,11 +125,21 @@ namespace GestionCommande
             txtArticle = new TextBox
             {
                 Location = new Point(150, 162),
-                Width = 350,
+                Width = 240,
                 ReadOnly = true
             };
 
             Controls.Add(txtArticle);
+
+            lblDisponibilite = new Label
+            {
+                Location = new Point(398, 165),
+                Size = new Size(110, 20),
+                Font = new Font("Segoe UI Semibold", 9f),
+                Visible = false
+            };
+
+            Controls.Add(lblDisponibilite);
 
             AjouterBouton(
                 "Choisir article", 515, 160, 130,
@@ -152,7 +164,7 @@ namespace GestionCommande
 
             Controls.Add(numQuantite);
 
-            AjouterBouton(
+            btnAjouter = AjouterBouton(
                 "Ajouter à la commande", 280, 203, 220,
                 BtnAjouterLigne_Click);
 
@@ -301,8 +313,30 @@ namespace GestionCommande
                         txtArticle.Text =
                             articleSelectionne.Designation;
                     }
+
+                    AfficherDisponibilite();
                 }
             }
+        }
+
+        /// <summary>
+        /// État du stock devant l'article choisi : « Stock épuisé » en rouge (ajout impossible)
+        /// ou « Disponible » en vert. La quantité demandée est contrôlée à l'ajout.
+        /// </summary>
+        private void AfficherDisponibilite()
+        {
+            if (articleSelectionne == null)
+            {
+                lblDisponibilite.Visible = false;
+                btnAjouter.Enabled = true;
+                return;
+            }
+
+            bool epuise = articleSelectionne.StockActuel <= 0;
+            lblDisponibilite.Text = epuise ? "Stock épuisé" : "Disponible";
+            lblDisponibilite.ForeColor = epuise ? Theme.Danger : Theme.Succes;
+            lblDisponibilite.Visible = true;
+            btnAjouter.Enabled = !epuise;
         }
 
         // Ajouter un article à la commande
@@ -319,6 +353,17 @@ namespace GestionCommande
                 return;
             }
 
+            if (articleSelectionne.StockActuel <= 0)
+            {
+                MessageBox.Show(
+                    "« " + articleSelectionne.Designation + " » est en rupture de stock.\n" +
+                    "Il ne peut pas être ajouté à la commande.",
+                    "Stock épuisé",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
             int quantite = (int)numQuantite.Value;
 
             // Vérifier si cet article existe déjà dans la commande
@@ -331,13 +376,28 @@ namespace GestionCommande
 
             if (dejaCommande + quantite > articleSelectionne.StockActuel)
             {
+                // Article disponible mais quantité insuffisante : l'utilisateur doit ajuster
+                // la quantité ; le maximum encore disponible lui est proposé.
+                int restant = articleSelectionne.StockActuel - dejaCommande;
+
                 MessageBox.Show(
-                    "Stock insuffisant pour « " + articleSelectionne.Designation + " ».\n" +
-                    "Disponible : " + articleSelectionne.StockActuel +
-                    (dejaCommande > 0 ? "  (déjà dans la commande : " + dejaCommande + ")" : ""),
-                    "Stock insuffisant",
+                    "Quantité insuffisante pour « " + articleSelectionne.Designation + " ».\n\n" +
+                    "Quantité demandée : " + quantite + "\n" +
+                    "Quantité disponible : " + articleSelectionne.StockActuel +
+                    (dejaCommande > 0 ? "  (déjà dans la commande : " + dejaCommande + ")" : "") + "\n\n" +
+                    (restant > 0
+                        ? "Veuillez ajuster la quantité (au plus " + restant + ")."
+                        : "Toute la quantité disponible est déjà dans la commande."),
+                    "Quantité insuffisante",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
+
+                if (restant > 0)
+                {
+                    numQuantite.Value = restant;
+                    numQuantite.Select(0, numQuantite.Text.Length);
+                    numQuantite.Focus();
+                }
                 return;
             }
 
@@ -366,6 +426,7 @@ namespace GestionCommande
             // Réinitialiser la sélection de l'article
             articleSelectionne = null;
             txtArticle.Clear();
+            AfficherDisponibilite();
             numQuantite.Value = 1;
 
             CalculerTotal();
@@ -482,6 +543,7 @@ namespace GestionCommande
                 // Réinitialiser le formulaire
                 clientSelectionne = null;
                 articleSelectionne = null;
+                AfficherDisponibilite();
 
                 txtClient.Clear();
                 txtArticle.Clear();

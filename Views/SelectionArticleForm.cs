@@ -1,6 +1,7 @@
 ﻿using Controllers;
 using Models;
 using System;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace Views
@@ -37,6 +38,19 @@ namespace Views
             Colonne("NomCategorie", "Catégorie", 140);
             Colonne("PrixUnitaire", "Prix HT", 100, "N2", true);
             Colonne("StockActuel", "Stock", 80, "N0", true);
+
+            // Disponibilité calculée depuis le stock : « Stock épuisé » en rouge, « Disponible » en vert.
+            grille.Columns.Add(new DataGridViewTextBoxColumn { Name = "Disponibilite", HeaderText = "Disponibilité", Width = 110 });
+            grille.CellFormatting += (s, e) =>
+            {
+                if (e.RowIndex < 0 || grille.Columns[e.ColumnIndex].Name != "Disponibilite") return;
+                if (!(grille.Rows[e.RowIndex].DataBoundItem is Article a)) return;
+                bool epuise = a.StockActuel <= 0;
+                e.Value = epuise ? "Stock épuisé" : "Disponible";
+                e.CellStyle.ForeColor = epuise ? Color.FromArgb(0xB4, 0x23, 0x18) : Color.FromArgb(0x0A, 0x7D, 0x1C);
+                e.CellStyle.SelectionForeColor = e.CellStyle.ForeColor;
+                e.FormattingApplied = true;
+            };
 
             btnChoisir.Text = "Choisir cet article";
             btnChoisir.Dock = DockStyle.Bottom;
